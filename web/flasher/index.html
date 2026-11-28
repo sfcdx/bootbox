@@ -1,0 +1,122 @@
+<!doctype html>
+<!-- BootBox web flasher -->
+<!-- SPDX-FileCopyrightText: 2026 Trap5 -->
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BootBox installieren</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='23' y='7' width='54' height='86' rx='13' fill='#121212' stroke='#F2EEE6' stroke-width='6'/%3E%3Crect x='33' y='20' width='34' height='17' rx='5' fill='#D9C07E'/%3E%3Crect x='33' y='42' width='34' height='17' rx='5' fill='#F2EEE6' fill-opacity='0.32'/%3E%3Crect x='33' y='64' width='34' height='17' rx='5' fill='#F2EEE6' fill-opacity='0.32'/%3E%3C/svg%3E">
+<script type="module" src="https://unpkg.com/esp-web-tools@10.4.0/dist/web/install-button.js?module"></script>
+<style>
+@font-face{font-family:"Work Sans";src:url(worksans.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{--black:#060606;--onyx:#121212;--edge:#2A2925;--text:#F2EEE6;--muted:#A9A59C;--gold:#D9C07E;--gold-light:#EBD9A4}
+*{box-sizing:border-box}
+body{margin:0;background:var(--black);color:var(--text);font:16px/1.55 "Work Sans",system-ui,sans-serif}
+main{max-width:620px;margin:0 auto;padding:32px 16px 64px}
+h1{font-size:28px;font-weight:600;margin:0}
+h2{font-size:13px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:28px 0 10px}
+.rule{height:1px;background:linear-gradient(90deg,transparent,var(--gold-light),transparent);margin:16px 0 22px}
+.language{float:right;font-size:14px}.language a{color:var(--muted);margin-left:10px}.language a.on{color:var(--gold-light)}
+ol{padding-left:20px}li{margin-bottom:8px}
+.muted{color:var(--muted);font-size:14px}
+code{background:var(--onyx);padding:2px 6px;border-radius:4px;font-size:14px}
+a{color:var(--gold-light)}
+esp-web-install-button button[slot=activate]{background:var(--onyx);color:var(--gold-light);border:1px solid var(--gold);border-radius:8px;
+padding:14px 22px;font:inherit;font-size:17px;cursor:pointer}
+.panel{background:var(--onyx);border-radius:10px;padding:14px 16px;margin:16px 0}
+.variants{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.variants label{flex:1 1 240px;border:1px solid var(--edge);border-radius:8px;padding:10px 12px;cursor:pointer}
+.variants label:has(input:checked){border-color:var(--gold)}
+.variants input{accent-color:var(--gold);margin-right:8px}
+.variants .sub{color:var(--muted);font-size:13px;margin-top:2px}
+body[data-variant=headless] .only-standard,body[data-variant=standard] .only-headless{display:none !important}
+[data-en]{display:none}html[lang=en] [data-en]{display:revert}html[lang=en] [data-de]{display:none}
+</style>
+</head>
+<body data-variant="standard">
+<main>
+  <div class="language"><a href="#" id="de">Deutsch</a><a href="#" id="en">English</a></div>
+  <h1>BootBox</h1>
+  <p class="muted">Version @VERSION@</p>
+  <div class="rule"></div>
+
+  <p data-de>Die BootBox wählt per WLAN, welches Betriebssystem Dein PC startet. Diese Seite spielt die Firmware
+  direkt aus dem Browser auf das Board, ohne Werkzeuge. Du brauchst Chrome oder Edge am Computer und ein USB-Kabel.</p>
+  <p data-en>The BootBox chooses over Wi-Fi which operating system your PC starts. This page installs the firmware
+  straight from the browser, no tools needed. You need Chrome or Edge on a computer and a USB cable.</p>
+
+  <div class="panel">
+    <!-- variant: with display firmware/manifest.json, without display firmware/headless/manifest.json -->
+    <div class="variants" id="variants">
+      <label><input type="radio" name="variant" value="standard" checked><span data-de>Mit Display</span><span data-en>With display</span>
+        <div class="sub">Waveshare ESP32-C6-Touch-LCD-1.47</div></label>
+      <label><input type="radio" name="variant" value="headless"><span data-de>Ohne Display</span><span data-en>Without display</span>
+        <div class="sub" data-de>z. B. ESP32-C6-DevKitC-1-N8 (ESP32-C6, 8 MB Flash)</div><div class="sub" data-en>e.g. ESP32-C6-DevKitC-1-N8 (ESP32-C6, 8 MB flash)</div></label>
+    </div>
+    <esp-web-install-button id="install" manifest="firmware/manifest.json">
+      <button slot="activate"><span data-de>Auf die BootBox spielen</span><span data-en>Install on the BootBox</span></button>
+      <span slot="unsupported" data-de>Dieser Browser kann keine USB-Geräte ansprechen. Bitte Chrome oder Edge am Computer nehmen.</span>
+      <span slot="unsupported" data-en>This browser cannot talk to USB devices. Please use Chrome or Edge on a computer.</span>
+      <span slot="not-allowed" data-de>Nur über HTTPS möglich.</span><span slot="not-allowed" data-en>Only possible over HTTPS.</span>
+    </esp-web-install-button>
+  </div>
+
+  <h2 data-de>So geht es</h2><h2 data-en>How it works</h2>
+  <ol data-de>
+    <li>Variante wählen und das Board per USB anschließen.</li>
+    <li>Knopf oben drücken, den Anschluss wählen (meist "USB JTAG/serial debug unit"), installieren.
+      Bei einem neuen Board "Erase device" anhaken (der Dialog ist englisch).</li>
+    <li class="only-standard">Die Box startet und öffnet den Zugangspunkt <code>BootBox-XXXX</code>. Mit dem Handy den
+      QR-Code am Display scannen: der Einrichtungsassistent führt durch WLAN, PC, Systeme und GRUB.</li>
+    <li class="only-headless">Die Box startet und öffnet den Zugangspunkt <code>BootBox-XXXX</code>. Ohne Display gibt es
+      keinen QR-Code: im WLAN-Menü des Handys <code>BootBox-XXXX</code> wählen, der Einrichtungsassistent öffnet sich
+      (sonst <code>http://192.168.4.1</code> aufrufen).</li>
+  </ol>
+  <ol data-en>
+    <li>Pick the variant and connect the board over USB.</li>
+    <li>Press the button above, pick the port (usually "USB JTAG/serial debug unit"), install.
+      For a new board tick "Erase device".</li>
+    <li class="only-standard">The box starts and opens the access point <code>BootBox-XXXX</code>. Scan the QR code on
+      the display with your phone: the setup assistant guides you through Wi-Fi, PC, systems and GRUB.</li>
+    <li class="only-headless">The box starts and opens the access point <code>BootBox-XXXX</code>. Without a display there
+      is no QR code: pick <code>BootBox-XXXX</code> in the Wi-Fi menu of your phone and the setup assistant opens
+      (otherwise open <code>http://192.168.4.1</code>).</li>
+  </ol>
+  <p class="muted" data-de>Erneut flashen behält die Einstellungen, solange "Erase device" nicht angehakt ist.
+    Updates gehen bequemer über die Weboberfläche der Box (Netz und Firmware, Datei <code>bootbox-@VERSION@-ota.bin</code>).</p>
+  <p class="muted" data-en>Flashing again keeps the settings unless "Erase device" is ticked. Updates are easier through
+    the web interface of the box (Network and firmware, file <code>bootbox-@VERSION@-ota.bin</code>).</p>
+  <p class="muted only-headless" data-de>Ohne Display heißen die Dateien <code>bootbox-@VERSION@-headless-ota.bin</code>
+    und <code>bootbox-@VERSION@-headless-factory.bin</code>. Beim Update immer die Datei der eigenen Variante nehmen.</p>
+  <p class="muted only-headless" data-en>Without a display the files are <code>bootbox-@VERSION@-headless-ota.bin</code>
+    and <code>bootbox-@VERSION@-headless-factory.bin</code>. Always update with the file of your variant.</p>
+
+  <h2 data-de>Ohne Browser</h2><h2 data-en>Without a browser</h2>
+  <p data-de>Mit esptool: <code>esptool.py --chip esp32c6 write_flash 0x0 bootbox-@VERSION@<span class="only-headless">-headless</span>-factory.bin</code>
+    (Werksabbild aus dem Release; schreibt auch den Bereich der Einstellungen).</p>
+  <p data-en>With esptool: <code>esptool.py --chip esp32c6 write_flash 0x0 bootbox-@VERSION@<span class="only-headless">-headless</span>-factory.bin</code>
+    (factory image from the release; also overwrites the settings area).</p>
+
+  <p class="muted" style="margin-top:32px" data-de>Freie Software unter der GPL-3.0-or-later, Copyright Trap5. Anleitungen, Quellen
+    und Lizenzen: <a href="https://github.com/sfcdx/bootbox">github.com/sfcdx/bootbox</a>.</p>
+  <p class="muted" style="margin-top:32px" data-en>Free software under the GPL-3.0-or-later, copyright Trap5. Guides, source
+    and licences: <a href="https://github.com/sfcdx/bootbox">github.com/sfcdx/bootbox</a>.</p>
+</main>
+<script>
+const setLanguage = l => { document.documentElement.lang = l; document.title = l==="de" ? "BootBox installieren" : "Install BootBox"; document.getElementById("de").className = l==="de" ? "on" : ""; document.getElementById("en").className = l==="en" ? "on" : ""; };
+document.getElementById("de").onclick = e => { e.preventDefault(); setLanguage("de"); };
+document.getElementById("en").onclick = e => { e.preventDefault(); setLanguage("en"); };
+setLanguage((navigator.language||"de").startsWith("de") ? "de" : "en");
+/* variant: switches the manifest of the install button and the variant-specific texts */
+const setVariant = v => {
+  document.body.dataset.variant = v;
+  document.getElementById("install").setAttribute("manifest", v === "headless" ? "firmware/headless/manifest.json" : "firmware/manifest.json");
+};
+document.querySelectorAll("#variants input").forEach(i => i.onchange = () => setVariant(i.value));
+/* a link ending in #headless picks the variant without a display */
+if (location.hash === "#headless") { document.querySelector("#variants input[value=headless]").checked = true; setVariant("headless"); }
+</script>
+</body>
+</html>

@@ -1,0 +1,551 @@
+<!doctype html>
+<!-- BootBox web UI -->
+<!-- SPDX-FileCopyrightText: 2026 Trap5 -->
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BootBox</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='23' y='7' width='54' height='86' rx='13' fill='#121212' stroke='#F2EEE6' stroke-width='6'/%3E%3Crect x='33' y='20' width='34' height='17' rx='5' fill='#D9C07E'/%3E%3Crect x='33' y='42' width='34' height='17' rx='5' fill='#F2EEE6' fill-opacity='0.32'/%3E%3Crect x='33' y='64' width='34' height='17' rx='5' fill='#F2EEE6' fill-opacity='0.32'/%3E%3C/svg%3E" id="favicon">
+<style>
+@font-face{font-family:"Work Sans";src:url(/worksans.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{--black:#060606;--onyx:#121212;--shimmer:#1C1B19;--edge:#2A2925;--text:#F2EEE6;--muted:#A9A59C;--quiet:#6E6A62;
+--gold:#D9C07E;--gold-light:#EBD9A4;--gold-deep:#B08A38;--on:#7FC48A;--error:#E07A6A}
+*{box-sizing:border-box}
+body{margin:0;background:var(--black);color:var(--text);font:16px/1.45 "Work Sans",system-ui,sans-serif}
+main{max-width:560px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:22px;font-weight:600;letter-spacing:-.01em;margin:0;display:flex;align-items:center;gap:8px}
+.brand{width:28px;height:28px;flex:none}
+h2{font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:28px 0 10px}
+.rule{height:1px;background:linear-gradient(90deg,transparent,var(--gold-light),transparent);margin:14px 0 18px}
+.head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.status{display:flex;align-items:center;gap:10px;font-size:17px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--quiet);flex:none}
+.dot.on{background:var(--on)}.dot.active{background:var(--gold)}
+.clock{color:var(--muted);font-size:14px}
+.pcs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.pcs button{display:flex;align-items:center;gap:8px;background:var(--onyx);color:var(--muted);border:1px solid var(--edge);border-radius:8px;
+padding:8px 12px;font:inherit;font-size:15px;cursor:pointer}
+.pcs button.on{color:var(--text);border-color:var(--gold);background:var(--shimmer)}
+.tiles{display:grid;gap:10px}
+.tiles.grid{grid-template-columns:1fr 1fr}
+.tile{display:flex;align-items:center;gap:16px;width:100%;text-align:left;background:var(--onyx);color:var(--text);
+border:1px solid transparent;border-radius:12px;padding:14px 16px;font:inherit;cursor:pointer;touch-action:manipulation}
+.tile:hover{border-color:var(--gold-deep)}.tile:active{background:var(--shimmer);border-color:var(--gold)}
+.tile b{display:block;font-size:22px;font-weight:600;letter-spacing:-.01em}
+.grid .tile b{font-size:18px}
+.tile small{color:var(--muted);font-size:14px}
+.tile small.gold{color:var(--gold-light)}.tile small.on{color:var(--on)}
+.logo{width:44px;height:44px;flex:none;display:inline-grid;place-items:center;border-radius:9px;font-weight:600;font-size:22px}
+.logo img{width:44px;height:44px}
+.logo.compact{width:28px;height:28px;font-size:15px;border-radius:6px}.logo.compact img{width:28px;height:28px}
+.mini{background:transparent;border:1px solid var(--edge);color:var(--muted);border-radius:6px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer}
+.mini:hover{color:var(--text);border-color:var(--gold-deep)}
+.activity{background:var(--onyx);border:1px solid var(--gold);border-radius:8px;padding:16px;margin-top:14px;display:none}
+.activity.show{display:block}
+.activity .line{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.btn{background:var(--onyx);color:var(--text);border:1px solid var(--edge);border-radius:6px;padding:10px 16px;font:inherit;cursor:pointer}
+.btn.primary{border-color:var(--gold)}.btn:hover{border-color:var(--gold-light)}
+a.btn{display:inline-block;text-decoration:none}
+ol.queue{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+ol.queue li{display:flex;align-items:center;gap:16px;background:var(--onyx);border:1px solid transparent;border-radius:12px;padding:14px 16px;
+min-height:76px;user-select:none;touch-action:pan-y;transition:transform .16s ease-out,opacity .16s ease-out}
+ol.queue li b{display:block;font-size:22px;font-weight:600;letter-spacing:-.01em}
+ol.queue li small{color:var(--muted);font-size:14px}
+ol.queue li:first-child small{color:var(--gold-light)}
+ol.queue li.swiping{transition:none}
+ol.queue li.dragging{border-color:var(--gold);opacity:.85}
+.handle{cursor:grab;color:var(--quiet);font-size:18px;padding:4px 8px;margin-left:auto;touch-action:none}
+ol.queue .remove{display:none}
+@media (hover:hover){ol.queue .remove{display:inline-block}}
+ol.queue li.plus{background:transparent;border:1px dashed var(--edge);color:var(--gold);cursor:pointer;touch-action:manipulation;
+font-size:22px;font-weight:600}
+ol.queue li.plus .sign{width:44px;text-align:center;font-size:28px;font-weight:400}
+ol.queue li.plus:hover{border-color:var(--gold-deep)}
+ol.queue li.pick{background:transparent;border-color:var(--gold);gap:8px;flex-wrap:wrap}
+.pick button{display:flex;align-items:center;gap:8px;background:var(--onyx);color:var(--text);border:1px solid var(--edge);border-radius:8px;
+padding:10px 12px;font:inherit;font-size:16px;font-weight:600;cursor:pointer;flex:1 1 auto}
+.pick button:hover{border-color:var(--gold-deep)}
+.empty{color:var(--muted);font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.field{display:grid;gap:6px;margin-bottom:14px}
+.field span{color:var(--muted);font-size:14px}
+.segments{display:flex;gap:6px;flex-wrap:wrap}
+.segments button{background:var(--onyx);color:var(--muted);border:1px solid var(--edge);border-radius:6px;padding:8px 12px;font:inherit;font-size:14px;cursor:pointer}
+.segments button.on{color:var(--gold-light);border-color:var(--gold);background:var(--shimmer)}
+input[type=range]{width:100%;accent-color:var(--gold)}
+input[type=text],input[type=password],select{background:var(--onyx);color:var(--text);border:1px solid var(--edge);border-radius:6px;padding:9px 10px;font:inherit;width:100%}
+input[type=color]{width:44px;height:38px;padding:2px;background:var(--onyx);border:1px solid var(--edge);border-radius:6px}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--gold-deep);outline-offset:1px}
+details{border-top:1px solid var(--edge);padding-top:10px;margin-top:10px}
+summary{cursor:pointer;color:var(--muted)}
+.sys{background:var(--onyx);border-radius:10px;padding:12px;margin-bottom:10px;display:grid;gap:8px}
+.sys .top{display:flex;gap:10px;align-items:center}
+.sys .top input{flex:1}
+.sys .pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sys label{display:grid;gap:4px;font-size:13px;color:var(--muted)}
+.sys input[type=file]{font-size:13px;color:var(--muted)}
+.sys .bottom{display:flex;gap:6px;justify-content:flex-end}
+.log{font-size:14px;display:grid;gap:4px;max-height:340px;overflow:auto}
+.log div{display:grid;grid-template-columns:70px 1fr;gap:8px}
+.log .time{color:var(--gold)}
+.info{color:var(--muted);font-size:14px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--shimmer);border:1px solid var(--gold);
+border-radius:8px;padding:10px 16px;font-size:14px;display:none;max-width:90vw;z-index:9}
+.toast.show{display:block}
+</style>
+</head>
+<body>
+<main>
+  <div class="head">
+    <h1><svg class="brand" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect x="23" y="7" width="54" height="86" rx="13" fill="#121212" stroke="#F2EEE6" stroke-width="6"/><rect x="33" y="20" width="34" height="17" rx="5" fill="#D9C07E"/><rect x="33" y="42" width="34" height="17" rx="5" fill="#F2EEE6" fill-opacity="0.32"/><rect x="33" y="64" width="34" height="17" rx="5" fill="#F2EEE6" fill-opacity="0.32"/></svg>BootBox</h1>
+    <span class="clock" id="clock"></span>
+  </div>
+  <div class="rule"></div>
+  <div class="pcs" id="pcs"></div>
+  <div class="status"><span class="dot" id="dot"></span><span id="status"></span></div>
+
+  <div class="activity" id="activity">
+    <div class="line"><div><div class="info" id="activity-title"></div><b id="activity-text"></b></div>
+    <button class="btn primary" id="cancel" data-t="cancel"></button></div>
+  </div>
+
+  <h2 data-t="start"></h2>
+  <div class="tiles" id="tiles"></div>
+
+  <h2 data-t="queue"></h2>
+  <ol class="queue" id="queue"></ol>
+  <p class="empty" id="queue-help"></p>
+
+  <h2 data-t="settings"></h2>
+  <div class="field"><span id="t-default"></span><div class="segments" id="default"></div></div>
+  <div class="field"><span data-t="countdown"></span><div class="segments" id="countdown"></div></div>
+  <div class="field"><span data-t="screensaver_after"></span><div class="segments" id="screensaver-after"></div></div>
+  <div class="field"><span data-t="screensaver"></span><div class="segments" id="screensaver"></div></div>
+  <div class="field"><span data-t="brightness"></span><input type="range" min="5" max="100" id="brightness"></div>
+  <div class="field"><span>Sprache / Language</span><div class="segments" id="language"></div></div>
+
+  <details id="systems-box">
+    <summary id="t-systems"></summary>
+    <p class="info" data-t="systems_info"></p>
+    <div id="systems"></div>
+    <div class="row" style="margin-bottom:12px">
+      <select id="template" style="flex:1"></select>
+      <button class="btn" id="sys-add" data-t="add"></button>
+    </div>
+    <button class="btn primary" id="sys-save" data-t="save"></button>
+  </details>
+
+  <details>
+    <summary data-t="pcs_title"></summary>
+    <div class="field" style="margin-top:12px"><span data-t="pc_name"></span><input type="text" id="pc-name" maxlength="23" autocomplete="off"></div>
+    <div class="field"><span data-t="pc_mac"></span>
+      <div class="row"><input type="text" id="mac" placeholder="aa:bb:cc:dd:ee:ff" autocomplete="off" style="flex:1">
+      <button class="mini" id="learn" data-t="learn"></button></div></div>
+    <div class="field"><span data-t="pc_ip"></span><input type="text" id="ip" placeholder="192.168.1.20" autocomplete="off"></div>
+    <label class="info" style="display:flex;gap:8px;align-items:center;margin:0 0 12px"><input type="checkbox" id="hide"><span data-t="hide"></span></label>
+    <div class="row">
+      <button class="btn primary" id="pc-save" data-t="save"></button>
+      <a class="btn" id="grub-download" download="grub.cfg" data-t="grub_download"></a>
+    </div>
+    <p class="info" id="grub-info"></p>
+    <div class="row" style="margin-top:14px">
+      <input type="text" id="pc-new-name" maxlength="23" style="flex:1" autocomplete="off">
+      <button class="btn" id="pc-add" data-t="pc_add"></button>
+      <button class="btn" id="pc-remove" data-t="pc_remove"></button>
+    </div>
+    <p class="info"><a href="#" id="show-hidden"></a></p>
+  </details>
+
+  <details>
+    <summary data-t="network"></summary>
+    <div class="field" style="margin-top:12px"><span data-t="wifi"></span>
+      <div class="row"><input type="text" id="ssid" style="flex:1"><button class="mini" id="scan" data-t="scan"></button></div>
+      <input type="password" id="password"></div>
+    <button class="btn" id="wifi-save" data-t="connect"></button>
+    <div class="field" style="margin-top:18px"><span>Firmware (.bin)</span><input type="file" id="fw" accept=".bin"></div>
+    <div class="row"><button class="btn" id="fw-upload" data-t="install"></button><button class="btn" id="restart" data-t="restart"></button>
+    <button class="btn" id="setup" data-t="setup"></button></div>
+    <p class="info" id="box-info"></p>
+  </details>
+
+  <h2 data-t="log"></h2>
+  <div class="log" id="log"></div>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+"use strict";
+/* UI texts: German and English, keys are the same in both */
+const TEXTS = {
+  de: {start:"Starten",queue:"Warteschlange",settings:"Einstellungen",countdown:"Wartezeit vor dem Wecken",
+    screensaver_after:"Bildschirmschoner nach",screensaver:"Bildschirmschoner",dimmed:"gedimmt",brighter:"heller",display_off:"Display aus",
+    hide:"Test-PC: am Display und hier ausblenden",show_hidden:"Ausgeblendete PCs zeigen ({n})",hide_hidden:"Ausgeblendete PCs verbergen",brightness:"Helligkeit",default:"Startet per Einschaltknopf",default_pc:"{pc}: startet per Einschaltknopf",
+    systems:"Systeme",systems_pc:"Systeme von {pc}",systems_info:"Bis zu 6 Systeme. Die Kennung ist die Menü-ID in GRUB (a-z, 0-9, _ und -), die Startdatei der Pfad auf der EFI-Partition. Nach dem Ändern die grub.cfg neu laden.",
+    add:"Hinzufügen",save:"Speichern",pcs_title:"PC und GRUB",pc_name:"Name des PCs",pc_mac:"MAC für Wake-on-LAN",learn:"Lernen",
+    pc_ip:"IP-Adresse (zum Erkennen, ob er läuft)",grub_download:"grub.cfg laden",pc_add:"PC hinzufügen",pc_remove:"Diesen PC entfernen",
+    network:"Netz und Firmware",wifi:"WLAN",scan:"Suchen",connect:"Verbinden",install:"Aufspielen",restart:"Neu starten",log:"Protokoll",
+    cancel:"Abbrechen",running:"läuft",up_next:"als Nächstes",next_start:"nächster Start",position:"Platz {n}",
+    queue_empty:"Jeder Start von {pc} nimmt Platz 1, egal ob Knopf, Neustart oder Wake-on-LAN. Leer: {default}.",
+    queue_help:"Jeder Start von {pc} nimmt Platz 1. Zur Seite wischen löscht, am Griff ziehen sortiert um.",
+    start_in:"Start in {n} s",waking:"Wecke {pc}",fetched:"GRUB hat abgeholt",now:"sofort",never:"nie",
+    queued:"{os} läuft beim nächsten Start (Platz 1).",full:"Warteschlange ist voll.",busy:"Die Box weckt gerade.",
+    error:"Fehler",saved:"Gespeichert",connecting:"Verbinde ...",restarting:"Startet neu ...",choose_bin:"Erst eine .bin wählen",
+    uploading:"Lade hoch ...",installed:"Aufgespielt, startet neu",update_failed:"Update fehlgeschlagen",unreachable:"Box nicht erreichbar",
+    name:"Name",id:"Kennung",efi:"Startdatei",color:"Farbe",logo:"Logo",letter:"Buchstabe",up:"Nach oben",down:"Nach unten",
+    remove:"Entfernen",max6:"Höchstens 6 Systeme",learning:"Warte auf den ersten Start mit GRUB ...",new_pc:"Name des neuen PCs",
+    remove_ask:"{pc} wirklich entfernen?",grub_info:"GRUB holt die Wahl von http://{ip}/boot.cfg. Zuletzt gemeldet: {ago}.",
+    never_seen:"noch nie",setup:"Einrichtung erneut",setup_info:"Zugangspunkt {ap} ist an. Verbinde Dich damit, der Assistent öffnet sich.",custom:"eigenes",logo_upload:"Eigenes Bild (PNG, SVG, JPG)",logo_done:"Logo gespeichert, jetzt Speichern drücken",logo_failed:"Logo nicht gespeichert:",ago_s:"vor {n} s",ago_min:"vor {n} min",password:"Passwort",yes:"ja",no:"nein"},
+  en: {start:"Start",queue:"Queue",settings:"Settings",countdown:"Countdown before waking",
+    screensaver_after:"Screensaver after",screensaver:"Screensaver",dimmed:"dimmed",brighter:"brighter",display_off:"display off",
+    hide:"Test PC: hide on the display and here",show_hidden:"Show hidden PCs ({n})",hide_hidden:"Stop showing hidden PCs",brightness:"Brightness",default:"Starts with the power button",default_pc:"{pc}: starts with the power button",
+    systems:"Systems",systems_pc:"Systems of {pc}",systems_info:"Up to 6 systems. The ID is the menu ID in GRUB (a-z, 0-9, _ and -), the boot file is the path on the EFI partition. After changes, download grub.cfg again.",
+    add:"Add",save:"Save",pcs_title:"PC and GRUB",pc_name:"Name of the PC",pc_mac:"MAC for Wake-on-LAN",learn:"Learn",
+    pc_ip:"IP address (to see whether it is on)",grub_download:"Download grub.cfg",pc_add:"Add PC",pc_remove:"Remove this PC",
+    network:"Network and firmware",wifi:"Wi-Fi",scan:"Scan",connect:"Connect",install:"Install",restart:"Restart",log:"Log",
+    cancel:"Cancel",running:"running",up_next:"up next",next_start:"next start",position:"Position {n}",
+    queue_empty:"Every start of {pc} takes position 1, whether power button, restart or Wake-on-LAN. Empty: {default}.",
+    queue_help:"Every start of {pc} takes position 1. Swipe sideways to delete, drag the handle to reorder.",
+    start_in:"Start in {n} s",waking:"Waking {pc}",fetched:"GRUB fetched the choice",now:"now",never:"never",
+    queued:"{os} runs at the next start (position 1).",full:"The queue is full.",busy:"The box is waking the PC.",
+    error:"Error",saved:"Saved",connecting:"Connecting ...",restarting:"Restarting ...",choose_bin:"Choose a .bin file first",
+    uploading:"Uploading ...",installed:"Installed, restarting",update_failed:"Update failed",unreachable:"Box not reachable",
+    name:"Name",id:"ID",efi:"Boot file",color:"Colour",logo:"Logo",letter:"Letter",up:"Move up",down:"Move down",
+    remove:"Remove",max6:"At most 6 systems",learning:"Waiting for the first start with GRUB ...",new_pc:"Name of the new PC",
+    remove_ask:"Really remove {pc}?",grub_info:"GRUB fetches the choice from http://{ip}/boot.cfg. Last report: {ago}.",
+    never_seen:"never",setup:"Run setup again",setup_info:"Access point {ap} is on. Connect to it and the setup assistant opens.",custom:"custom",logo_upload:"Custom image (PNG, SVG, JPG)",logo_done:"Logo uploaded, now press Save",logo_failed:"Logo not saved:",ago_s:"{n} s ago",ago_min:"{n} min ago",password:"Password",yes:"yes",no:"no"}
+};
+let LANG = (navigator.language||"de").startsWith("de") ? "de" : "en";
+function t(k, w){ let s = (TEXTS[LANG]||TEXTS.de)[k] || k; for(const [a,b] of Object.entries(w||{})) s = s.replaceAll("{"+a+"}", b); return s; }
+let BUILTIN = ["windows","omarchy","bazzite"], CUSTOM = [];
+const $ = id => document.getElementById(id);
+/* S: last /api/status; PC: chosen PC; queue: shown queue; drag: running gesture; picking: "+" row open;
+   sysDraft: system editor copy, sysBase: the status it was made from */
+let S = null, PC = 0, queue = [], drag = null, picking = false, templates = [], sysDraft = null, sysBase = "";
+
+function toast(text){ const h=$("toast"); h.textContent=text; h.classList.add("show"); clearTimeout(h._t); h._t=setTimeout(()=>h.classList.remove("show"),2600); }
+async function post(path, data, withPc=true){
+  const d = Object.assign({}, data||{}); if(withPc && d.pc===undefined) d.pc = PC;
+  const r = await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(d)});
+  const j = await r.json().catch(()=>({}));
+  if(!r.ok) toast(j.error||t("error"));
+  refresh(); return j;
+}
+function el(tag, attr, ...children){ const e=document.createElement(tag); Object.assign(e, attr||{}); children.forEach(k=>e.append(k)); return e; }
+function systems(){ return S ? S.systems : []; }
+function sysById(id){ return systems().find(s=>s.id===id); }
+function nameOf(id){ const s = sysById(id); return s ? s.name : id; }
+/* Logo: built-in or uploaded image, otherwise the first letter on the system colour */
+function logo(sys, compact){
+  const span = el("span",{className:"logo"+(compact?" compact":"")});
+  const letter = () => { span.textContent = (sys.name||"?").trim().charAt(0).toUpperCase(); span.style.background = sys.color||"#6E6A62";
+    const f = parseInt((sys.color||"#6e6a62").slice(1),16); span.style.color = (((f>>16)&255)*3+((f>>8)&255)*6+(f&255)) > 1300 ? "#060606" : "#F2EEE6"; };
+  if(sys.logo){ const i = el("img",{src:`/logo/${sys.logo}.png`,alt:""}); i.onerror = () => { i.remove(); letter(); }; span.append(i); }
+  else letter();
+  return span;
+}
+function pcName(){ return S && S.pcs[PC] ? S.pcs[PC].name : "PC"; }
+
+function applyTexts(){
+  document.documentElement.lang = LANG;
+  document.querySelectorAll("[data-t]").forEach(e => e.textContent = t(e.dataset.t));
+  $("password").placeholder = t("password"); $("ssid").placeholder = t("wifi"); $("pc-new-name").placeholder = t("new_pc");
+}
+
+/* hidden test PCs show up only on request */
+let SHOW_HIDDEN = false;
+try{ SHOW_HIDDEN = localStorage.getItem("bootbox-show-hidden") === "1"; }catch(_){}
+function visiblePcs(){
+  if(!S) return [];
+  const l = S.pcs.filter(p => !p.hidden);
+  return SHOW_HIDDEN || !l.length ? S.pcs : l;
+}
+function renderPcs(){
+  const box = $("pcs"); box.textContent = "";
+  const list = visiblePcs();
+  if(list.length < 2){ box.style.display = "none"; return; }
+  box.style.display = "";
+  list.forEach(p => {
+    const i = p.pc;
+    const b = el("button",{className: i===PC ? "on" : ""}, el("span",{className:"dot"+(p.phase!=="idle"?" active":p.power==="on"?" on":"")}), p.name + (p.hidden ? " (Test)" : ""));
+    b.onclick = () => { PC = i; picking = false; sysDraft = null; try{ localStorage.setItem("bootbox-pc", i); }catch(_){}; refresh(); };
+    box.append(b);
+  });
+}
+
+function renderTiles(){
+  const k = $("tiles"); k.textContent = "";
+  const list = systems();
+  k.classList.toggle("grid", list.length >= 5);
+  for(const s of list){
+    const b = el("button",{className:"tile"});
+    const sub = el("small",{});
+    const st = S.state, running = st.power==="on" && st.running===s.id;
+    if(running){ sub.textContent=t("running"); sub.className="on"; }
+    else if(st.queue[0]===s.id){ sub.textContent=t("up_next"); sub.className="gold"; }
+    b.append(logo(s), el("span",{}, el("b",{},s.name), sub));
+    b.addEventListener("click", async () => {
+      const j = await post("/api/start",{os:s.id});
+      if(j.result==="queued") toast(t("queued",{os:s.name}));
+      if(j.result==="full") toast(t("full"));
+      if(j.result==="busy") toast(t("busy"));
+    });
+    k.append(b);
+  }
+}
+
+function sendQueue(list){ queue = list; renderQueue(); post("/api/queue",{queue:list}); }
+
+function renderQueue(){
+  const ol = $("queue"); ol.textContent = "";
+  queue.forEach((id,i) => {
+    const li = el("li",{});
+    li.dataset.i = i;
+    const g = el("span",{className:"handle",title:"≡"},"≡");
+    const w = el("button",{className:"mini remove",title:t("remove")},"×");
+    w.onclick = () => sendQueue(queue.filter((_,k)=>k!==i));
+    li.append(logo(sysById(id)||{name:id}), el("span",{}, el("b",{},nameOf(id)), el("small",{}, i===0 ? t("next_start") : t("position",{n:i+1}))), g, w);
+    g.addEventListener("pointerdown", e => reorder(e, li));
+    li.addEventListener("pointerdown", e => { if(e.target===li || !e.target.closest(".handle,.remove")) swipe(e, li); });
+    ol.append(li);
+  });
+  if(queue.length < 8){
+    const n = queue.length + 1;
+    if(picking){
+      const li = el("li",{className:"pick"});
+      for(const s of systems()){
+        const b = el("button",{}, logo(s,true), s.name);
+        b.onclick = () => { picking = false; sendQueue([...queue, s.id]); };
+        li.append(b);
+      }
+      ol.append(li);
+    } else {
+      const li = el("li",{className:"plus"}, el("span",{className:"sign"},"+"), el("span",{},t("position",{n})));
+      li.onclick = () => { picking = true; renderQueue(); };
+      ol.append(li);
+    }
+  }
+  const def = S ? nameOf(S.state.default) : "";
+  $("queue-help").textContent = queue.length ? t("queue_help",{pc:pcName()}) : t("queue_empty",{pc:pcName(),default:def});
+}
+/* Swipe sideways to delete (as in a music queue) */
+function swipe(e, li){
+  const x0 = e.clientX, y0 = e.clientY; let active = false;
+  li.setPointerCapture(e.pointerId); drag = {li};
+  li.onpointermove = ev => {
+    const dx = ev.clientX - x0, dy = ev.clientY - y0;
+    if(!active && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)){ active = true; li.classList.add("swiping"); }
+    if(active){ li.style.transform = `translateX(${dx}px)`; li.style.opacity = Math.max(.3, 1 - Math.abs(dx)/250); }
+  };
+  const end = ev => {
+    li.onpointermove = li.onpointerup = li.onpointercancel = null; li.classList.remove("swiping"); drag = null;
+    const dx = ev.type==="pointerup" ? ev.clientX - x0 : 0;
+    if(active && Math.abs(dx) > Math.min(110, li.offsetWidth/3)){
+      li.style.transform = `translateX(${dx>0?"":"-"}110%)`; li.style.opacity = 0;
+      const i = +li.dataset.i;
+      setTimeout(() => sendQueue(queue.filter((_,k)=>k!==i)), 160);
+    } else { li.style.transform = ""; li.style.opacity = ""; }
+  };
+  li.onpointerup = end; li.onpointercancel = end;
+}
+/* Reorder with the handle (mouse and finger). The listeners sit on the window: the card moves in the DOM while
+   dragging and would lose its pointer capture. */
+function reorder(e, li){
+  e.preventDefault(); e.stopPropagation(); drag = {li}; li.classList.add("dragging");
+  const move = ev => {
+    const ol = $("queue"); const rows = [...ol.children].filter(c => c.dataset.i !== undefined);
+    const below = rows.find(c => c!==li && ev.clientY < c.getBoundingClientRect().top + c.offsetHeight/2);
+    const target = below || rows[rows.length-1].nextSibling;
+    if(target !== li && target !== li.nextSibling) ol.insertBefore(li, target);
+  };
+  const release = () => {
+    window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", release);
+    window.removeEventListener("pointercancel", release);
+    li.classList.remove("dragging"); drag = null;
+    const list = [...$("queue").children].filter(c => c.dataset.i !== undefined).map(c => queue[+c.dataset.i]);
+    sendQueue(list);
+  };
+  window.addEventListener("pointermove", move); window.addEventListener("pointerup", release);
+  window.addEventListener("pointercancel", release);
+}
+
+function segments(id, values, current, field, withPc){
+  const s = $(id); s.textContent = "";
+  for(const [value, text] of values){
+    const b = el("button",{className: value===current ? "on" : ""}, text);
+    b.onclick = () => post("/api/settings",{[field]:value}, withPc);
+    s.append(b);
+  }
+}
+
+/* ------------------------------------------------------------ system editor */
+function sysRow(s, i){
+  const box = el("div",{className:"sys"});
+  const name = el("input",{type:"text",value:s.name,maxLength:23,placeholder:t("name")});
+  name.oninput = () => { s.name = name.value; };
+  const preview = logo(s);
+  box.append(el("div",{className:"top"}, preview, name));
+  const id = el("input",{type:"text",value:s.id,maxLength:15,pattern:"[a-z0-9_-]+"});
+  id.oninput = () => { s.id = id.value.trim(); };
+  const efi = el("input",{type:"text",value:s.efi,maxLength:71,placeholder:"/EFI/.../...efi"});
+  efi.oninput = () => { s.efi = efi.value.trim(); };
+  const pick = el("select",{});
+  pick.append(el("option",{value:""}, t("letter")));
+  for(const k of BUILTIN) pick.append(el("option",{value:k}, k));
+  for(const k of CUSTOM) pick.append(el("option",{value:k}, t("custom")+" "+k.replace(/^custom/,"")));
+  if(s.logo && !BUILTIN.includes(s.logo) && !CUSTOM.includes(s.logo)) pick.append(el("option",{value:s.logo}, s.logo));
+  pick.value = s.logo || "";
+  pick.onchange = () => { s.logo = pick.value; sysRender(); };
+  const color = el("input",{type:"color",value:s.color||"#6e6a62"});
+  color.oninput = () => { s.color = color.value; if(!s.logo) sysRender(); };
+  const file = el("input",{type:"file",accept:"image/*"});
+  file.onchange = async () => {
+    if(!file.files[0]) return;
+    try{ toast(t("uploading")); s.logo = await uploadLogo(file.files[0]); toast(t("logo_done")); sysRender(); }
+    catch(e){ toast(t("logo_failed") + " " + (e.message||"")); }
+  };
+  box.append(el("div",{className:"pair"},
+    el("label",{}, t("id"), id), el("label",{}, t("efi"), efi),
+    el("label",{}, t("logo"), pick), el("label",{}, t("color"), color)),
+    el("label",{}, t("logo_upload"), file));
+  const button = (txt, title, f) => { const b = el("button",{className:"mini",title}, txt); b.onclick = f; return b; };
+  box.append(el("div",{className:"bottom"},
+    button("↑", t("up"), () => { if(i>0){ [sysDraft[i-1],sysDraft[i]] = [sysDraft[i],sysDraft[i-1]]; sysRender(); } }),
+    button("↓", t("down"), () => { if(i<sysDraft.length-1){ [sysDraft[i+1],sysDraft[i]] = [sysDraft[i],sysDraft[i+1]]; sysRender(); } }),
+    button("×", t("remove"), () => { if(sysDraft.length>1){ sysDraft.splice(i,1); sysRender(); } })));
+  return box;
+}
+function sysRender(){
+  const box = $("systems"); box.textContent = "";
+  sysDraft.forEach((s,i) => box.append(sysRow(s,i)));
+  $("sys-add").disabled = sysDraft.length >= 6;
+}
+function sysFromStatus(){
+  const base = JSON.stringify(S.systems) + PC;
+  if(sysDraft && base === sysBase) return;
+  if(sysDraft && $("systems-box").open && document.activeElement && $("systems").contains(document.activeElement)) return;
+  sysBase = base; sysDraft = S.systems.map(s => Object.assign({}, s)); sysRender();
+}
+$("sys-add").onclick = () => {
+  if(sysDraft.length >= 6){ toast(t("max6")); return; }
+  const v = templates.find(x => x.id === $("template").value); if(!v) return;
+  let k = v.id, n = 2; while(sysDraft.some(s => s.id === k)) k = v.id.slice(0,12) + (n++);
+  sysDraft.push(Object.assign({}, v, {id:k})); sysRender();
+};
+$("sys-save").onclick = async () => {
+  const def = S.state.default && sysDraft.some(s=>s.id===S.state.default) ? S.state.default : sysDraft[0].id;
+  const j = await post("/api/systems",{systems:sysDraft, default:def});
+  if(j.ok){ toast(t("saved")); sysDraft = null; }
+};
+
+/* Custom logo: the browser renders it at 20, 44 and 56 px (RGB565A8 like the built-in ones) and as an 88 px PNG,
+   then sends everything to the box in one package. The aspect ratio stays, the rest is transparent. */
+async function uploadLogo(file){
+  const url = URL.createObjectURL(file);
+  const img = await new Promise((ok, fail) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => fail(new Error("?")); i.src = url; });
+  const draw = g => {
+    const c = document.createElement("canvas"); c.width = c.height = g;
+    const x = c.getContext("2d"); const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+    const f = Math.min(g*0.92/w, g*0.92/h); x.imageSmoothingQuality = "high";
+    x.drawImage(img, (g - w*f)/2, (g - h*f)/2, w*f, h*f); return c;
+  };
+  const parts = [];
+  for(const g of [20,44,56]){
+    const d = draw(g).getContext("2d").getImageData(0,0,g,g).data;
+    const rgb = new Uint8Array(g*g*2), alpha = new Uint8Array(g*g);
+    for(let p=0; p<g*g; p++){
+      const v = ((d[p*4]>>3)<<11) | ((d[p*4+1]>>2)<<5) | (d[p*4+2]>>3);
+      rgb[p*2] = v & 255; rgb[p*2+1] = v >> 8; alpha[p] = d[p*4+3];
+    }
+    parts.push(rgb, alpha);
+  }
+  const png = await new Promise(ok => draw(88).toBlob(ok, "image/png"));
+  parts.push(new Uint8Array(await png.arrayBuffer()));
+  URL.revokeObjectURL(url);
+  const r = await fetch("/api/logo",{method:"POST",body:new Blob(parts)});
+  const j = await r.json().catch(()=>({}));
+  if(!r.ok || !j.logo) throw new Error(j.error||"");
+  CUSTOM.push(j.logo);
+  return j.logo;
+}
+
+function ago(s){ if(s===null || s===undefined) return t("never_seen"); return s < 120 ? t("ago_s",{n:s}) : t("ago_min",{n:Math.round(s/60)}); }
+
+function render(){
+  const st = S.state, e = st.settings;
+  if(e.language && e.language !== LANG){ LANG = e.language; applyTexts(); }
+  renderPcs();
+  $("status").textContent = st.status; $("clock").textContent = S.box.clock;
+  $("dot").className = "dot" + (st.phase!=="idle" ? " active" : st.power==="on" ? " on" : "");
+  const act = $("activity");
+  act.classList.toggle("show", st.phase!=="idle");
+  if(st.phase!=="idle"){
+    $("activity-title").textContent = st.phase==="countdown" ? t("start_in",{n:st.countdown}) : st.phase==="waking" ? t("waking",{pc:st.name}) : t("fetched");
+    $("activity-text").textContent = nameOf(st.target) || "";
+    $("cancel").style.display = st.phase==="countdown" ? "" : "none";
+  }
+  renderTiles();
+  if(!drag){ queue = st.queue.slice(); renderQueue(); }
+  const several = visiblePcs().length > 1;
+  $("t-default").textContent = several ? t("default_pc",{pc:st.name}) : t("default");
+  $("t-systems").textContent = several ? t("systems_pc",{pc:st.name}) : t("systems");
+  segments("default", systems().map(s=>[s.id,s.name]), st.default, "default", true);
+  segments("countdown", [[0,t("now")],[3,"3 s"],[5,"5 s"],[10,"10 s"]], e.countdown_s, "countdown_s", false);
+  segments("screensaver-after", [[60,"1 min"],[300,"5 min"],[0,t("never")]], e.screensaver_s, "screensaver_s", false);
+  segments("screensaver", [[10,t("dimmed")],[30,t("brighter")],[0,t("display_off")]], e.screensaver_brightness, "screensaver_brightness", false);
+  segments("language", [["de","Deutsch"],["en","English"]], e.language, "language", false);
+  if(document.activeElement!==$("brightness")) $("brightness").value = e.brightness;
+  /* box without a display: hide the display settings */
+  for(const id of ["screensaver-after","screensaver","brightness"]) $(id).parentElement.style.display = S.box.display===false ? "none" : "";
+  const pc = S.pcs[PC] || {};
+  for(const [id, value] of [["pc-name", pc.name], ["mac", pc.mac], ["ip", pc.ip]]){
+    if(document.activeElement!==$(id) && $(id).dataset.pc !== String(PC)+value){ $(id).value = value||""; $(id).dataset.pc = String(PC)+value; }
+  }
+  $("learn").textContent = pc.learning ? "…" : t("learn");
+  $("grub-download").href = "/grub.cfg?pc=" + PC;
+  $("grub-info").textContent = (pc.learning ? t("learning") + " " : "") + t("grub_info",{ip:S.box.ip, ago:ago(st.grub_ago_s)});
+  $("pc-remove").style.display = S.pcs.length > 1 ? "" : "none";
+  $("hide").checked = !!pc.hidden;
+  const n_hidden = S.pcs.filter(p => p.hidden).length;
+  $("show-hidden").textContent = SHOW_HIDDEN ? t("hide_hidden") : t("show_hidden",{n:n_hidden});
+  $("show-hidden").parentElement.style.display = n_hidden ? "" : "none";
+  sysFromStatus();
+  $("box-info").textContent = `Version ${S.box.version} · ${S.box.wifi} ${S.box.ip} (${S.box.rssi} dBm)${S.box.display===false ? "" : " · microSD " + (S.box.sd ? t("yes") : t("no"))}`;
+}
+
+async function refresh(){
+  try{
+    S = await (await fetch("/api/status?pc="+PC,{cache:"no-store"})).json();
+    if(PC >= S.pcs.length || !visiblePcs().some(p => p.pc === PC)){ PC = (visiblePcs()[0]||{pc:0}).pc; if(S.state.pc !== PC) return refresh(); }
+    render();
+    const log = await (await fetch("/api/log",{cache:"no-store"})).json();
+    $("log").replaceChildren(...log.map(z => el("div",{}, el("span",{className:"time"},z.time), el("span",{},z.text))));
+  }catch(_){ $("status").textContent = t("unreachable"); $("dot").className="dot"; }
+}
+
+$("cancel").onclick = () => post("/api/cancel");
+$("brightness").onchange = e => post("/api/settings",{brightness:+e.target.value}, false);
+$("pc-save").onclick = () => post("/api/pcs/update",{name:$("pc-name").value.trim(), mac:$("mac").value.trim(), ip:$("ip").value.trim()}).then(j=>j.ok&&toast(t("saved")));
+$("hide").onchange = e => post("/api/pcs/update",{hidden:e.target.checked}).then(j=>{ if(!j.ok) e.target.checked = !e.target.checked; refresh(); });
+$("show-hidden").onclick = e => { e.preventDefault(); SHOW_HIDDEN = !SHOW_HIDDEN; try{ localStorage.setItem("bootbox-show-hidden", SHOW_HIDDEN ? "1" : "0"); }catch(_){}; refresh(); };
+$("learn").onclick = () => post("/api/pcs/learn",{pc: S.pcs[PC].learning ? -1 : PC}, false);
+$("pc-add").onclick = async () => { const j = await post("/api/pcs/add",{name:$("pc-new-name").value.trim()||"PC"}, false); if(j.ok){ PC = j.pc; $("pc-new-name").value = ""; refresh(); } };
+$("pc-remove").onclick = () => { if(confirm(t("remove_ask",{pc:pcName()}))) post("/api/pcs/remove",{}).then(()=>{ PC = 0; refresh(); }); };
+$("wifi-save").onclick = () => post("/api/wifi",{ssid:$("ssid").value, password:$("password").value}, false).then(j=>j.ok&&toast(t("connecting")));
+$("scan").onclick = async () => { const l = await (await fetch("/api/wifi/networks")).json(); if(l.length){ $("ssid").value = l[0].ssid; toast(l.map(n=>n.ssid).join(", ")); } };
+$("setup").onclick = () => post("/api/setup/start",{},false).then(()=>toast(t("setup_info",{ap:S.box.ap})));
+$("restart").onclick = () => post("/api/restart",{},false).then(()=>toast(t("restarting")));
+$("fw-upload").onclick = async () => {
+  const f = $("fw").files[0]; if(!f){ toast(t("choose_bin")); return; }
+  toast(t("uploading"));
+  const r = await fetch("/api/ota",{method:"POST",body:f});
+  toast(r.ok ? t("installed") : t("update_failed"));
+};
+try{ const p = +localStorage.getItem("bootbox-pc"); if(p > 0) PC = p; }catch(_){}
+applyTexts();
+fetch("/api/logos").then(r=>r.json()).then(l => { BUILTIN = l.builtin; CUSTOM = l.custom; }).catch(()=>{});
+fetch("/api/templates").then(r=>r.json()).then(v => { templates = v; const s = $("template"); s.textContent = ""; v.forEach(x => s.append(el("option",{value:x.id}, x.name))); }).catch(()=>{});
+refresh(); setInterval(refresh, 1500);
+</script>
+</body>
+</html>

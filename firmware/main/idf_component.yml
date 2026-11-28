@@ -1,0 +1,22 @@
+# SPDX-FileCopyrightText: 2026 Trap5
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Display parts only with CONFIG_BOOTBOX_DISPLAY, the status LED only without
+dependencies:
+  idf: ">=5.5"
+  lvgl/lvgl:
+    version: "9.5.0"
+    rules:
+      - if: "$CONFIG{BOOTBOX_DISPLAY} == True"
+  espressif/esp_lvgl_port:
+    version: "2.9.0"
+    rules:
+      - if: "$CONFIG{BOOTBOX_DISPLAY} == True"
+  espressif/esp_lcd_touch:
+    version: "1.2.1"
+    rules:
+      - if: "$CONFIG{BOOTBOX_DISPLAY} == True"
+  espressif/led_strip:
+    version: "3.0.1"
+    rules:
+      - if: "$CONFIG{BOOTBOX_DISPLAY} == False"
+  espressif/mdns: "1.15.1"

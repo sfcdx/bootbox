@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 Trap5
+# SPDX-License-Identifier: GPL-3.0-or-later
+build/
+dist/
+release/
+managed_components/
+sdkconfig
+sdkconfig.old
+*.bin
+.env
+secrets*
+firmware/generated/
+firmware/build.log
+firmware/build-headless/
+firmware/build-headless.log
+firmware/sdkconfig.headless.base
+firmware/dependencies.*.lock
+firmware/dependencies.lock.bak
+__pycache__/

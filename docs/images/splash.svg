@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="200" height="200">
+<!-- SPDX-FileCopyrightText: 2026 Trap5 -->
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
+<!-- BootBox logo with the start-up animation of the display (firmware/components/ui/bb_splash.c), plays once, on black like the display -->
+<defs>
+<style>/* Logo animation = the BootBox start-up splash on the display (assets/brand/splash-entwurf.html, times x 1.2), plays once. The attributes
+   hold the final logo; each animation starts from its first keyframe (fill-mode both), so without animation
+   (renderers without CSS animation, reduced motion) the normal logo shows. */
+.bb-k{transform-box:fill-box;transform-origin:center;animation:bb-in .384s cubic-bezier(.2,.8,.2,1.2) both}
+.bb-k3{animation-delay:.18s}
+.bb-k2{animation-delay:.504s}
+.bb-k1{animation:bb-in .384s cubic-bezier(.2,.8,.2,1.2) .828s both,bb-gold .6s ease-out 2.46s both,bb-pulse .66s ease-in-out 2.46s}
+.bb-border{stroke-dasharray:259;animation:bb-snake 1.26s cubic-bezier(.55,.05,.35,1) 1.176s both}
+.bb-glow{opacity:0;animation:bb-glow 1.08s ease-out 2.46s}
+.bb-all{transform-box:fill-box;transform-origin:center;animation:bb-pulse-all .432s ease-in-out 2.688s}
+@keyframes bb-in{from{opacity:0;transform:translateY(6px) scale(.85)}to{opacity:1;transform:none}}
+@keyframes bb-snake{from{stroke-dashoffset:259}to{stroke-dashoffset:0}}
+@keyframes bb-gold{from{fill:#F2EEE6;fill-opacity:.32}to{fill:#D9C07E;fill-opacity:1}}
+@keyframes bb-pulse{0%{transform:scale(1)}45%{transform:scale(1.15)}100%{transform:scale(1)}}
+@keyframes bb-pulse-all{0%{transform:scale(1)}45%{transform:scale(1.025)}100%{transform:scale(1)}}
+@keyframes bb-glow{0%{opacity:0}30%{opacity:.85}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.bb-k,.bb-border,.bb-glow,.bb-all{animation:none}}</style>
+<filter id="bb-soft" x="-80%" y="-200%" width="260%" height="500%"><feGaussianBlur stdDeviation="5"/></filter>
+</defs>
+<rect width="100" height="100" rx="12" fill="#000"/>
+<g class="bb-all">
+  <rect x="23" y="7" width="54" height="86" rx="13" fill="#121212"/>
+  <rect class="bb-glow" x="31" y="18" width="38" height="21" rx="7" fill="#D9C07E" filter="url(#bb-soft)"/>
+  <rect class="bb-k bb-k3" x="33" y="64" width="34" height="17" rx="5" fill="#F2EEE6" fill-opacity="0.32"/>
+  <rect class="bb-k bb-k2" x="33" y="42" width="34" height="17" rx="5" fill="#F2EEE6" fill-opacity="0.32"/>
+  <rect class="bb-k bb-k1" x="33" y="20" width="34" height="17" rx="5" fill="#D9C07E"/>
+  <path class="bb-border" fill="none" stroke="#F2EEE6" stroke-width="6" stroke-linecap="round"
+    d="M50 7 H64 A13 13 0 0 1 77 20 V80 A13 13 0 0 1 64 93 H36 A13 13 0 0 1 23 80 V20 A13 13 0 0 1 36 7 H50"/>
+</g>
+</svg>

@@ -1,0 +1,237 @@
+<!doctype html>
+<!-- BootBox setup assistant -->
+<!-- SPDX-FileCopyrightText: 2026 Trap5 -->
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BootBox</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='23' y='7' width='54' height='86' rx='13' fill='#121212' stroke='#F2EEE6' stroke-width='6'/%3E%3Crect x='33' y='20' width='34' height='17' rx='5' fill='#D9C07E'/%3E%3Crect x='33' y='42' width='34' height='17' rx='5' fill='#F2EEE6' fill-opacity='0.32'/%3E%3Crect x='33' y='64' width='34' height='17' rx='5' fill='#F2EEE6' fill-opacity='0.32'/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:"Work Sans";src:url(/worksans.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{--black:#060606;--onyx:#121212;--shimmer:#1C1B19;--edge:#2A2925;--text:#F2EEE6;--muted:#A9A59C;--quiet:#6E6A62;
+--gold:#D9C07E;--gold-light:#EBD9A4;--gold-deep:#B08A38;--on:#7FC48A;--error:#E07A6A}
+*{box-sizing:border-box}
+body{margin:0;background:var(--black);color:var(--text);font:16px/1.5 "Work Sans",system-ui,sans-serif}
+main{max-width:520px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:22px;font-weight:600;margin:0}
+h2{font-size:19px;font-weight:600;margin:6px 0 12px}
+.rule{height:1px;background:linear-gradient(90deg,transparent,var(--gold-light),transparent);margin:14px 0 14px}
+.steps{display:flex;gap:6px;margin-bottom:16px}
+.steps span{flex:1;height:3px;border-radius:2px;background:var(--edge)}
+.steps span.done{background:var(--gold)}
+p{margin:0 0 12px}.muted{color:var(--muted);font-size:14px}
+.btn{background:var(--onyx);color:var(--text);border:1px solid var(--edge);border-radius:8px;padding:12px 18px;font:inherit;cursor:pointer}
+.btn.primary{border-color:var(--gold);color:var(--gold-light)}.btn:disabled{opacity:.4}
+a.btn{display:inline-block;text-decoration:none}
+.bottom{display:flex;justify-content:space-between;gap:10px;margin-top:22px}
+.list{display:grid;gap:8px;margin-bottom:12px}
+.choice{display:flex;align-items:center;gap:12px;background:var(--onyx);border:1px solid transparent;border-radius:10px;padding:10px 12px;cursor:pointer;
+font:inherit;color:var(--text);text-align:left;width:100%}
+.choice.on{border-color:var(--gold);background:var(--shimmer)}
+.choice small{color:var(--muted);margin-left:auto;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.grid .choice{flex-direction:row}
+.logo{width:36px;height:36px;flex:none;display:inline-grid;place-items:center;border-radius:8px;font-weight:600;font-size:18px}
+.logo img{width:36px;height:36px}
+input[type=text],input[type=password]{background:var(--onyx);color:var(--text);border:1px solid var(--edge);border-radius:8px;padding:11px 12px;font:inherit;width:100%;margin-bottom:10px}
+input:focus,button:focus-visible{outline:2px solid var(--gold-deep);outline-offset:1px}
+.field{display:grid;gap:4px;margin-bottom:6px}.field span{color:var(--muted);font-size:14px}
+.status{display:flex;align-items:center;gap:10px;margin:12px 0}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--quiet);flex:none}
+.dot.on{background:var(--on)}.dot.wait{background:var(--gold)}.dot.error{background:var(--error)}
+code{background:var(--onyx);padding:2px 6px;border-radius:4px;font-size:14px}
+</style>
+</head>
+<body>
+<main>
+  <h1>BootBox</h1>
+  <div class="rule"></div>
+  <div class="steps" id="steps"></div>
+  <section id="content"></section>
+</main>
+<script>
+"use strict";
+/* UI texts: German and English, keys are the same in both */
+const T = {
+  de: {
+    welcome:"Willkommen", welcome_text:"In ein paar Schritten ist die BootBox bereit: WLAN, PC, Systeme und GRUB. Alles lässt sich später in der Weboberfläche ändern.",
+    language:"Sprache", next:"Weiter", back:"Zurück",
+    wifi:"WLAN", wifi_text:"Mit welchem WLAN soll sich die Box verbinden? Es muss dasselbe Netz sein, in dem der PC hängt.",
+    scanning:"Suche Netze ...", none_found:"Kein Netz gefunden.", rescan:"Neu suchen", password:"Passwort", other:"Anderes Netz (Name)",
+    connecting:"Verbinde ...", connected:"Verbunden. Die Box ist im Heimnetz unter {ip} erreichbar.", not_connected:"Keine Verbindung. Passwort prüfen und noch einmal versuchen.",
+    pc:"PC", pc_text:"Wie heißt der PC, und wie findet die Box ihn? Die MAC-Adresse braucht sie für Wake-on-LAN.",
+    pc_name:"Name", pc_mac:"MAC-Adresse (z. B. aa:bb:cc:dd:ee:ff)", pc_ip:"IP-Adresse des PCs (optional, zeigt an, ob er läuft)",
+    learn_text:"MAC nicht zur Hand? Dann lass sie die Box lernen: Sie übernimmt die MAC des ersten PCs, dessen GRUB sie fragt (Schritt GRUB).",
+    learn:"MAC lernen lassen",
+    systems:"Systeme", systems_text:"Welche Systeme starten auf dem PC? Bis zu 6, in dieser Reihenfolge erscheinen sie auf der Box. Das erste ist der Standard (Einschaltknopf).",
+    grub:"GRUB", grub_text:"GRUB fragt beim Start die Box, was er starten soll. Lade die passende grub.cfg und richte GRUB ein, wie in der Anleitung beschrieben. Danach den PC einmal starten: hier erscheint, sobald GRUB die Box erreicht.",
+    grub_download:"grub.cfg laden", guide:"Anleitung", grub_wait:"Warte auf GRUB ...", grub_seen:"GRUB hat die Box erreicht ({ago}).", grub_mac:"MAC gelernt: {mac}",
+    done:"Fertig", done_text:"Die Einrichtung ist abgeschlossen. Der Zugangspunkt der Box geht gleich aus; verbinde Dich wieder mit Deinem WLAN und öffne die Box unter:",
+    finish:"Einrichtung beenden", error:"Fehler"
+  },
+  en: {
+    welcome:"Welcome", welcome_text:"In a few steps the BootBox is ready: Wi-Fi, PC, systems and GRUB. Everything can be changed later in the web interface.",
+    language:"Language", next:"Next", back:"Back",
+    wifi:"Wi-Fi", wifi_text:"Which Wi-Fi should the box join? It must be the same network as the PC.",
+    scanning:"Scanning ...", none_found:"No network found.", rescan:"Scan again", password:"Password", other:"Other network (name)",
+    connecting:"Connecting ...", connected:"Connected. The box is reachable at {ip} in your home network.", not_connected:"No connection. Check the password and try again.",
+    pc:"PC", pc_text:"What is the PC called and how does the box find it? The box needs the MAC address for Wake-on-LAN.",
+    pc_name:"Name", pc_mac:"MAC address (e.g. aa:bb:cc:dd:ee:ff)", pc_ip:"IP address of the PC (optional, shows whether it is on)",
+    learn_text:"No MAC at hand? Let the box learn it: it takes the MAC of the first PC whose GRUB asks it (GRUB step).",
+    learn:"Learn MAC",
+    systems:"Systems", systems_text:"Which systems start on the PC? Up to 6; they appear on the box in this order. The first one is the default (power button).",
+    grub:"GRUB", grub_text:"At every start GRUB asks the box what to boot. Download the matching grub.cfg and set up GRUB as described in the guide. Then start the PC once: this page shows when GRUB reaches the box.",
+    grub_download:"Download grub.cfg", guide:"Guide", grub_wait:"Waiting for GRUB ...", grub_seen:"GRUB reached the box ({ago}).", grub_mac:"MAC learned: {mac}",
+    done:"Done", done_text:"Setup is complete. The box's access point turns off in a moment; reconnect to your Wi-Fi and open the box at:",
+    finish:"Finish setup", error:"Error"
+  }
+};
+let L = (navigator.language||"de").startsWith("de") ? "de" : "en";
+const t = (k, w) => { let s = T[L][k] || k; for(const [a,b] of Object.entries(w||{})) s = s.replaceAll("{"+a+"}", b); return s; };
+const $ = id => document.getElementById(id);
+function el(tag, attr, ...k){ const e = document.createElement(tag); Object.assign(e, attr||{}); k.forEach(x => e.append(x)); return e; }
+async function get(p){ const r = await fetch(p,{cache:"no-store"}); return r.json(); }
+async function post(p, d){ const r = await fetch(p,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(d||{})}); const j = await r.json().catch(()=>({})); if(!r.ok) throw new Error(j.error||t("error")); return j; }
+function logo(s){
+  const sp = el("span",{className:"logo"});
+  const letter = () => { sp.textContent = s.name.charAt(0).toUpperCase(); sp.style.background = s.color; };
+  if(s.logo){ const i = el("img",{src:`/logo/${s.logo}.png`,alt:""}); i.onerror = () => { i.remove(); letter(); }; sp.append(i); } else letter();
+  return sp;
+}
+
+const STEPS = ["welcome","wifi","pc","systems","grub","done"];
+/* step: current step; S: last /api/status; chosen: system ids in order; boxIp: address in the home network */
+let step = 0, S = null, templates = [], chosen = [], boxIp = "", timer = null;
+
+function page(title, ...children){
+  clearInterval(timer);
+  $("steps").replaceChildren(...STEPS.map((_,i) => el("span",{className: i <= step ? "done" : ""})));
+  $("content").replaceChildren(el("h2",{}, title), ...children);
+  document.documentElement.lang = L;
+}
+function bottom(next, text, withBack=true){
+  const w = el("button",{className:"btn primary"}, text || t("next")); w.onclick = next;
+  const z = el("button",{className:"btn"}, t("back")); z.onclick = () => show(step - 1);
+  return el("div",{className:"bottom"}, withBack ? z : el("span"), w);
+}
+function show(n){ step = Math.max(0, Math.min(STEPS.length - 1, n)); ({welcome, wifi, pc, systems, grub, done})[STEPS[step]](); }
+
+function welcome(){
+  const langs = el("div",{className:"list"});
+  for(const [k,n] of [["de","Deutsch"],["en","English"]]){
+    const b = el("button",{className:"choice" + (L===k ? " on" : "")}, n);
+    b.onclick = async () => { L = k; try{ await post("/api/settings",{language:k}); }catch(_){}; welcome(); };
+    langs.append(b);
+  }
+  page(t("welcome"), el("p",{}, t("welcome_text")), el("p",{className:"muted"}, t("language")), langs,
+        bottom(async () => { try{ await post("/api/settings",{language:L}); }catch(_){}; show(1); }, null, false));
+}
+
+async function wifi(){
+  const list = el("div",{className:"list"}, el("p",{className:"muted"}, t("scanning")));
+  const ssid = el("input",{type:"text",placeholder:t("other"),autocomplete:"off"});
+  const pw = el("input",{type:"password",placeholder:t("password"),autocomplete:"off"});
+  const state = el("div",{className:"status"}, el("span",{className:"dot"}), el("span",{}, ""));
+  const connect = async () => {
+    if(!ssid.value){ return; }
+    state.firstChild.className = "dot wait"; state.lastChild.textContent = t("connecting");
+    try{ await post("/api/wifi",{ssid:ssid.value, password:pw.value}); }catch(e){ state.lastChild.textContent = e.message; return; }
+    const end = Date.now() + 25000;
+    while(Date.now() < end){
+      await new Promise(r => setTimeout(r, 1500));
+      try{ S = await get("/api/status"); if(S.box.ip){ boxIp = S.box.ip; break; } }catch(_){ /* the access point changes its channel */ }
+    }
+    if(boxIp){ state.firstChild.className = "dot on"; state.lastChild.textContent = t("connected",{ip:boxIp}); setTimeout(() => show(2), 1800); }
+    else { state.firstChild.className = "dot error"; state.lastChild.textContent = t("not_connected"); }
+  };
+  const rescan = el("button",{className:"btn"}, t("rescan")); rescan.onclick = () => wifi();
+  page(t("wifi"), el("p",{}, t("wifi_text")), list, ssid, pw, state,
+        el("div",{className:"bottom"}, rescan, (() => { const b = el("button",{className:"btn primary"}, t("next")); b.onclick = connect; return b; })()));
+  if(S && S.box.ip){ state.firstChild.className = "dot on"; state.lastChild.textContent = t("connected",{ip:S.box.ip}); boxIp = S.box.ip; }
+  try{
+    const networks = await get("/api/wifi/networks");
+    list.replaceChildren(...(networks.length ? networks.map(n => {
+      const b = el("button",{className:"choice"}, n.ssid, el("small",{}, n.rssi + " dBm"));
+      b.onclick = () => { ssid.value = n.ssid; list.querySelectorAll(".choice").forEach(x => x.classList.remove("on")); b.classList.add("on"); pw.focus(); };
+      return b;
+    }) : [el("p",{className:"muted"}, t("none_found"))]));
+  }catch(_){ list.replaceChildren(el("p",{className:"muted"}, t("none_found"))); }
+}
+
+function pc(){
+  const p = S.pcs[0];
+  const name = el("input",{type:"text",value:p.name==="PC" ? "" : p.name,placeholder:"PC",maxLength:23});
+  const mac = el("input",{type:"text",value:p.mac,placeholder:"aa:bb:cc:dd:ee:ff",autocomplete:"off"});
+  const ip = el("input",{type:"text",value:p.ip,placeholder:"192.168.1.20",autocomplete:"off"});
+  const error = el("p",{className:"muted"});
+  const learn = el("button",{className:"btn"}, t("learn"));
+  learn.onclick = async () => { await post("/api/pcs/learn",{pc:0}); learn.classList.add("primary"); learn.disabled = true; };
+  const next = async () => {
+    try{
+      await post("/api/pcs/update",{pc:0, name:name.value.trim()||"PC", ip:ip.value.trim(), ...(mac.value.trim() ? {mac:mac.value.trim()} : {})});
+      show(3);
+    }catch(e){ error.textContent = e.message; }
+  };
+  page(t("pc"), el("p",{}, t("pc_text")),
+    el("label",{className:"field"}, el("span",{}, t("pc_name")), name),
+    el("label",{className:"field"}, el("span",{}, t("pc_mac")), mac),
+    el("p",{className:"muted"}, t("learn_text")), learn,
+    el("label",{className:"field",style:"margin-top:14px"}, el("span",{}, t("pc_ip")), ip), error, bottom(next));
+}
+
+function systems(){
+  if(!chosen.length) chosen = S.systems.map(s => s.id);
+  const grid = el("div",{className:"grid"});
+  const draw = () => {
+    grid.replaceChildren(...templates.map(v => {
+      const i = chosen.indexOf(v.id);
+      const b = el("button",{className:"choice" + (i >= 0 ? " on" : "")}, logo(v), v.name, el("small",{}, i >= 0 ? String(i+1) : ""));
+      b.onclick = () => { if(i >= 0){ if(chosen.length > 1) chosen.splice(i,1); } else if(chosen.length < 6) chosen.push(v.id); draw(); };
+      return b;
+    }));
+  };
+  draw();
+  const next = async () => {
+    const current = Object.fromEntries(S.systems.map(s => [s.id, s]));
+    const sys = chosen.map(k => current[k] || templates.find(v => v.id === k));
+    await post("/api/systems",{pc:0, systems:sys, default:sys[0].id});
+    show(4);
+  };
+  page(t("systems"), el("p",{}, t("systems_text")), grid, bottom(next));
+}
+
+function grub(){
+  const state = el("div",{className:"status"}, el("span",{className:"dot wait"}), el("span",{}, t("grub_wait")));
+  const download = el("a",{className:"btn primary",href:"/grub.cfg?pc=0",download:"grub.cfg"}, t("grub_download"));
+  const guide = el("a",{className:"btn",href:"https://github.com/sfcdx/bootbox/blob/main/docs/en/grub.md",target:"_blank",rel:"noopener"}, t("guide"));
+  page(t("grub"), el("p",{}, t("grub_text")), el("div",{className:"bottom",style:"justify-content:flex-start"}, download, guide), state,
+        bottom(() => show(5), t("next")));
+  const since = Date.now(); /* count only reports from now on, not older ones */
+  timer = setInterval(async () => {
+    try{
+      const s = await get("/api/status?pc=0");
+      const ago = s.state.grub_ago_s;
+      if(ago !== null && ago !== undefined && ago * 1000 <= Date.now() - since + 1500){
+        state.firstChild.className = "dot on";
+        state.lastChild.textContent = t("grub_seen",{ago: ago + " s"}) + (s.pcs[0].mac ? " " + t("grub_mac",{mac:s.pcs[0].mac}) : "");
+      }
+    }catch(_){}
+  }, 2000);
+}
+
+function done(){
+  const ip = boxIp || (S && S.box.ip) || "bootbox.local";
+  const b = el("button",{className:"btn primary"}, t("finish"));
+  b.onclick = async () => { b.disabled = true; try{ await post("/api/setup/done"); }catch(_){}; location.href = "http://" + ip + "/"; };
+  page(t("done"), el("p",{}, t("done_text")), el("p",{}, el("code",{}, "http://" + ip + "/")), el("div",{className:"bottom"}, el("span"), b));
+}
+
+(async () => {
+  try{ S = await get("/api/status"); templates = await get("/api/templates"); }catch(_){}
+  show(0);
+})();
+</script>
+</body>
+</html>

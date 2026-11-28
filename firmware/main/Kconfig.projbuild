@@ -1,0 +1,58 @@
+# SPDX-FileCopyrightText: 2026 Trap5
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Variants of the BootBox firmware: with a display (Waveshare ESP32-C6-Touch-LCD-1.47, default) or without a
+# display ("headless", e.g. ESP32-C6-DevKitC-1-N8, docs/en/headless.md). The headless variant is built by
+# `bash tools/build-firmware.sh headless` from sdkconfig.defaults (without CONFIG_LV_*) and sdkconfig.headless.
+menu "BootBox"
+
+    config BOOTBOX_DISPLAY
+        bool "Display and touch (Waveshare ESP32-C6-Touch-LCD-1.47)"
+        default y
+        help
+            With a display: UI (LVGL), display JD9853, touch AXS5106 and backlight.
+            Without: operation only through the web UI, API and MCP; LVGL and the display drivers are not part
+            of the build.
+
+    config BOOTBOX_SDLOG
+        bool "Log on the microSD card"
+        depends on BOOTBOX_DISPLAY
+        default y
+        help
+            On the Waveshare board the microSD card is on the SPI bus of the display (CS 4).
+
+    if !BOOTBOX_DISPLAY
+
+        config BOOTBOX_BUTTON_GPIO
+            int "Button for the access point (GPIO, -1 = none)"
+            range -1 30
+            default 9
+            help
+                Holding it for 3 seconds switches on the access point BootBox-XXXX for the setup.
+                On the ESP32-C6-DevKitC-1 this is the BOOT button (GPIO 9, to ground).
+
+        config BOOTBOX_AP_NO_WIFI_S
+            int "Access point after this many seconds without Wi-Fi (0 = never)"
+            range 0 3600
+            default 120
+            help
+                If the box does not find its Wi-Fi for this long, it switches the access point on by itself. When
+                the Wi-Fi is back and nobody is connected to the access point any more, it goes off again.
+
+        config BOOTBOX_LED
+            bool "RGB LED (WS2812) as status display"
+            default y
+            help
+                Blue blinking while waking, yellow blinking with the access point, dim red without Wi-Fi,
+                otherwise off.
+
+        config BOOTBOX_LED_GPIO
+            int "GPIO of the RGB LED"
+            depends on BOOTBOX_LED
+            range 0 30
+            default 8
+            help
+                GPIO 8 on the ESP32-C6-DevKitC-1.
+
+    endif
+
+endmenu

@@ -1,0 +1,7 @@
+# SPDX-FileCopyrightText: 2026 Trap5
+# SPDX-License-Identifier: GPL-3.0-or-later
+dependencies:
+  lvgl/lvgl:
+    version: "9.5.0"
+    rules:
+      - if: "$CONFIG{BOOTBOX_DISPLAY} == True"

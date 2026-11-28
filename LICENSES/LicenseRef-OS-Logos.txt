@@ -1,0 +1,7 @@
+Operating system logos
+
+The logos in assets/os-logos/ and the files generated from them (firmware/generated/logos/bb_logo_*.c,
+firmware/generated/web_logos.c, firmware/generated/web-logos/) are trademarks of their respective owners. They are
+not covered by the BootBox licence. Origin, licence of the artwork and trademark notes per logo:
+assets/os-logos/ORIGIN.md. The BootBox uses them only to name the respective system and claims no affiliation with
+the owners. Whoever redistributes the BootBox is responsible for following the owners' trademark rules.

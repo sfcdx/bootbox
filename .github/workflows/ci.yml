@@ -1,0 +1,90 @@
+# BootBox CI: core tests, simulator, GRUB and firmware on every push; on a tag v* also the release with the
+# binaries and the web flasher on GitHub Pages. Every step calls the same scripts under tools/ as a local build.
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: ci
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    container: debian:13-slim
+    steps:
+      - run: apt-get update -qq && apt-get install -y -qq --no-install-recommends gcc libc6-dev git ca-certificates > /dev/null
+      - uses: actions/checkout@v4
+      - name: Core tests with AddressSanitizer and UBSan
+        run: bash tools/ci-core.sh
+  simulator:
+    runs-on: ubuntu-latest
+    container: debian:13-slim
+    steps:
+      - run: apt-get update -qq && apt-get install -y -qq --no-install-recommends git ca-certificates > /dev/null
+      - uses: actions/checkout@v4
+      - name: Generate fonts and logos
+        run: sh tools/ci-deps.sh && sh tools/generate.sh
+      - name: Build the simulator and render all screenshots
+        run: sh tools/sim/build.sh
+      - uses: actions/upload-artifact@v4
+        if: env.BOOTBOX_OUTPUT_DIR == ''
+        with: {name: simulator-images, path: build/sim/images}
+  grub:
+    runs-on: ubuntu-latest
+    container: debian:13-slim
+    steps:
+      - run: apt-get update -qq && apt-get install -y -qq --no-install-recommends build-essential bison flex python3 gettext xz-utils ca-certificates curl gawk autoconf automake autopoint pkg-config libfreetype-dev fonts-dejavu-core git patch python3-pil python3-fonttools python3-brotli librsvg2-bin > /dev/null
+      - uses: actions/checkout@v4
+      - name: GRUB 2.12 with short retries and the BootBox theme
+        run: bash grub/builder/build.sh
+      - uses: actions/upload-artifact@v4
+        if: env.BOOTBOX_OUTPUT_DIR == ''
+        with: {name: grub, path: build/grub}
+      - if: env.BOOTBOX_OUTPUT_DIR != ''
+        run: mkdir -p "$BOOTBOX_OUTPUT_DIR/grub" && cp build/grub/* "$BOOTBOX_OUTPUT_DIR/grub/"
+  firmware:
+    runs-on: ubuntu-latest
+    container: espressif/idf:v5.5.6
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate fonts and logos
+        run: sh tools/ci-deps.sh && sh tools/generate.sh
+      - name: Build the firmware (with display and headless)
+        run: bash tools/build-firmware.sh all
+      - name: Release package
+        run: |
+          . "$IDF_PATH/export.sh" > /dev/null
+          bash tools/release-package.sh "$(sed -n 's/.*PROJECT_VER "\(.*\)".*/\1/p' firmware/CMakeLists.txt)"
+      - uses: actions/upload-artifact@v4
+        if: env.BOOTBOX_OUTPUT_DIR == ''
+        with: {name: firmware, path: release}
+      # run without Forgejo/GitHub (forgejo-runner exec): put the result into a mounted folder
+      - if: env.BOOTBOX_OUTPUT_DIR != ''
+        run: cp -r release "$BOOTBOX_OUTPUT_DIR/"
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [core, simulator, grub, firmware]
+    runs-on: ubuntu-latest
+    permissions: {contents: write, pages: write, id-token: write}
+    environment: github-pages
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: firmware, path: release}
+      - uses: actions/download-artifact@v4
+        with: {name: grub, path: grub}
+      - name: Tag and firmware version must match
+        run: |
+          grep -q "\"version\": \"${GITHUB_REF_NAME#v}\"" release/flasher/firmware/manifest.json
+      - run: cp grub/BOOTX64.EFI release/bootbox-grub-x64.efi && (cd release && sha256sum bootbox-grub-x64.efi >> SHA256SUMS)
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            release/bootbox-*.bin
+            release/bootbox-grub-x64.efi
+            release/SHA256SUMS
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: {path: release/flasher}
+      - uses: actions/deploy-pages@v4

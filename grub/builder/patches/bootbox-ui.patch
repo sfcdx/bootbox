@@ -1,0 +1,298 @@
+diff --git a/grub-core/gfxmenu/gui_list.c b/grub-core/gfxmenu/gui_list.c
+index 2ccd434..fa06ed3 100644
+--- a/grub-core/gfxmenu/gui_list.c
++++ b/grub-core/gfxmenu/gui_list.c
+@@ -46,6 +46,8 @@ struct grub_gui_list_impl
+   int item_padding;
+   int item_icon_space;
+   int item_spacing;
++  int horizontal; /* BootBox: tiles side by side */
++  int item_width;
+   grub_font_t item_font;
+   int selected_item_font_inherit;
+   grub_font_t selected_item_font;
+@@ -131,6 +133,14 @@ get_num_shown_items (list_impl_t self)
+   int max_top_pad = grub_max (item_top_pad, sel_top_pad);
+   int max_bottom_pad = grub_max (item_bottom_pad, sel_bottom_pad);
+ 
++  if (self->horizontal)
++    {
++      int n = ((int) self->bounds.width + item_vspace - 2 * boxpad
++               - box->get_left_pad (box) - box->get_right_pad (box))
++              / (self->item_width + item_vspace);
++      return n < 1 ? 1 : n;
++    }
++
+   if (item_height + item_vspace <= 0)
+     return 1;
+ 
+@@ -314,6 +324,72 @@ draw_scrollbar (list_impl_t self,
+   thumb->draw (thumb, thumbx, thumby);
+ }
+ 
++/* BootBox: tiles side by side, icon on top, name below, the row centred horizontally.  */
++static void
++draw_menu_horizontal (list_impl_t self, int num_shown_items)
++{
++  int space = self->item_spacing;
++  int tile_w = self->item_width;
++  int tile_h = self->item_height;
++  grub_video_color_t item_color = grub_video_map_rgba_color (self->item_color);
++  grub_video_color_t sel_color = grub_video_map_rgba_color (self->selected_item_color);
++  grub_video_rect_t vp;
++  int n, total, x0, y0, i, menu_index;
++
++  make_selected_item_visible (self);
++  grub_video_get_viewport ((unsigned *) &vp.x, (unsigned *) &vp.y,
++                           (unsigned *) &vp.width, (unsigned *) &vp.height);
++  n = self->view->menu->size - self->first_shown_index;
++  if (n > num_shown_items)
++    n = num_shown_items;
++  if (n <= 0)
++    return;
++  total = n * tile_w + (n - 1) * space;
++  x0 = ((int) vp.width - total) / 2;
++  if (x0 < 0)
++    x0 = 0;
++  y0 = 0; /* top of the menu area, the rest of the area stays empty */
++
++  for (i = 0, menu_index = self->first_shown_index; i < n; i++, menu_index++)
++    {
++      int sel = (menu_index == self->view->selected);
++      grub_gfxmenu_box_t box = sel ? self->selected_item_box : self->item_box;
++      grub_font_t font = sel ? self->selected_item_font : self->item_font;
++      grub_video_color_t color = sel ? sel_color : item_color;
++      int x = x0 + i * (tile_w + space);
++      int lp = box->get_left_pad (box), rp = box->get_right_pad (box);
++      int tp = box->get_top_pad (box), bp = box->get_bottom_pad (box);
++      int ascent = grub_font_get_ascent (font), descent = grub_font_get_descent (font);
++      int content_h = tile_h - tp - bp;
++      int block = self->icon_height + self->item_icon_space + ascent + descent;
++      int by = y0 + tp + (content_h - block) / 2;
++      struct grub_video_bitmap *icon;
++      const char *title;
++      grub_video_rect_t tv, save;
++      int tw;
++
++      box->set_content_size (box, tile_w - lp - rp, content_h);
++      box->draw (box, x, y0);
++
++      icon = get_item_icon (self, menu_index);
++      if (icon)
++        grub_video_blit_bitmap (icon, GRUB_VIDEO_BLIT_BLEND,
++                                x + (tile_w - self->icon_width) / 2, by,
++                                0, 0, self->icon_width, self->icon_height);
++
++      title = grub_menu_get_entry (self->view->menu, menu_index)->title;
++      tv.x = x + lp;
++      tv.y = by + self->icon_height + self->item_icon_space;
++      tv.width = tile_w - lp - rp;
++      tv.height = ascent + descent;
++      tw = grub_font_get_string_width (font, title);
++      grub_gui_set_viewport (&tv, &save);
++      grub_font_draw_string (title, font, color,
++                             tw < (int) tv.width ? ((int) tv.width - tw) / 2 : 0, ascent);
++      grub_gui_restore_viewport (&save);
++    }
++}
++
+ /* Draw the list of items.  */
+ static void
+ draw_menu (list_impl_t self, int num_shown_items)
+@@ -321,6 +397,12 @@ draw_menu (list_impl_t self, int num_shown_items)
+   if (! self->menu_box || ! self->selected_item_box || ! self->item_box)
+     return;
+ 
++  if (self->horizontal)
++    {
++      draw_menu_horizontal (self, num_shown_items);
++      return;
++    }
++
+   int boxpad = self->item_padding;
+   int icon_text_space = self->item_icon_space;
+   int item_vspace = self->item_spacing;
+@@ -476,7 +558,7 @@ list_paint (void *vself, const grub_video_rect_t *region)
+     int box_bottom_pad = box->get_bottom_pad (box);
+     grub_video_rect_t vpsave2, content_rect;
+     int num_shown_items = get_num_shown_items (self);
+-    int drawing_scrollbar = (self->draw_scrollbar
++    int drawing_scrollbar = (self->draw_scrollbar && !self->horizontal
+ 			     && (num_shown_items < self->view->menu->size)
+ 			     && check_scrollbar (self));
+     int scrollbar_width = self->scrollbar_width;
+@@ -733,6 +815,10 @@ list_set_property (void *vself, const char *name, const char *value)
+     {
+       self->item_icon_space = grub_strtol (value, 0, 10);
+     }
++  else if (grub_strcmp (name, "horizontal") == 0)
++    self->horizontal = grub_strcmp (value, "true") == 0;
++  else if (grub_strcmp (name, "item_width") == 0)
++    self->item_width = grub_strtol (value, 0, 10);
+   else if (grub_strcmp (name, "item_spacing") == 0)
+     {
+       self->item_spacing = grub_strtol (value, 0, 10);
+@@ -907,6 +993,8 @@ grub_gui_list_new (void)
+   self->item_padding = 14;
+   self->item_icon_space = 4;
+   self->item_spacing = 16;
++  self->horizontal = 0;
++  self->item_width = 200;
+   self->item_font = default_font;
+   self->selected_item_font_inherit = 1; /* Default to using the item_font.  */
+   self->selected_item_font = default_font;
+diff --git a/grub-core/normal/menu.c b/grub-core/normal/menu.c
+index 6a90e09..db0d1dd 100644
+--- a/grub-core/normal/menu.c
++++ b/grub-core/normal/menu.c
+@@ -580,7 +580,7 @@ run_menu (grub_menu_t menu, int nested, int *auto_boot, int *notify_boot)
+   int timeout;
+   enum timeout_style timeout_style;
+ 
+-  *notify_boot = 1;
++  *notify_boot = 0; /* BootBox */
+ 
+   default_entry = get_entry_number (menu, "default");
+ 
+@@ -625,7 +625,7 @@ run_menu (grub_menu_t menu, int nested, int *auto_boot, int *notify_boot)
+ 	      if (entry >= 0)
+ 		break;
+ 	    }
+-	  if (grub_key_is_interrupt (key))
++	  if (key != GRUB_TERM_NO_KEY || grub_key_is_interrupt (key)) /* BootBox: any key */
+ 	    {
+ 	      timeout = -1;
+ 	      break;
+@@ -656,13 +656,14 @@ run_menu (grub_menu_t menu, int nested, int *auto_boot, int *notify_boot)
+   if (timeout == 0)
+     {
+       *auto_boot = 1;
+-      *notify_boot = timeout_style != TIMEOUT_STYLE_HIDDEN;
++      *notify_boot = 0; /* BootBox: no "Booting" text over the logo */
+       return default_entry;
+     }
+ 
+   current_entry = default_entry;
+ 
+  refresh:
++  grub_env_unset ("bootbox_stumm"); /* BootBox: menu visible, text on again (bootbox_stumm is part of the GRUB interface, unchanged since 0.9) */
+   menu_init (current_entry, menu, nested);
+ 
+   /* Initialize the time.  */
+@@ -725,6 +726,7 @@ run_menu (grub_menu_t menu, int nested, int *auto_boot, int *notify_boot)
+ 	      break;
+ 
+ 	    case GRUB_TERM_KEY_UP:
++	    case GRUB_TERM_KEY_LEFT: /* BootBox: tiles side by side */
+ 	    case GRUB_TERM_CTRL | 'p':
+ 	    case '^':
+ 	      if (current_entry > 0)
+@@ -734,6 +736,7 @@ run_menu (grub_menu_t menu, int nested, int *auto_boot, int *notify_boot)
+ 
+ 	    case GRUB_TERM_CTRL | 'n':
+ 	    case GRUB_TERM_KEY_DOWN:
++	    case GRUB_TERM_KEY_RIGHT: /* BootBox: tiles side by side */
+ 	    case 'v':
+ 	      if (current_entry < menu->size - 1)
+ 		current_entry++;
+@@ -760,7 +763,6 @@ run_menu (grub_menu_t menu, int nested, int *auto_boot, int *notify_boot)
+ 
+ 	    case '\n':
+ 	    case '\r':
+-	    case GRUB_TERM_KEY_RIGHT:
+ 	    case GRUB_TERM_CTRL | 'f':
+ 	      menu_fini ();
+               *auto_boot = 0;
+diff --git a/grub-core/term/gfxterm.c b/grub-core/term/gfxterm.c
+index 3c468f4..0c19c6c 100644
+--- a/grub-core/term/gfxterm.c
++++ b/grub-core/term/gfxterm.c
+@@ -501,7 +501,12 @@ redraw_screen_rect (unsigned int x, unsigned int y,
+       grub_video_fill_rect (color, x, y, width, height);
+     }
+ 
+-  if (grub_gfxterm_background.blend_text_bg)
++  /* BootBox: while bootbox_stumm=1 only the background is visible (no text, no cursor).
++     The serial console still shows everything.  */
++  const char *bootbox_stumm = grub_env_get ("bootbox_stumm");
++  if (bootbox_stumm && bootbox_stumm[0] == '1')
++    ;
++  else if (grub_gfxterm_background.blend_text_bg)
+     /* Render text layer as blended.  */
+     grub_video_blit_render_target (text_layer, GRUB_VIDEO_BLIT_BLEND, x, y,
+                                    x - virtual_screen.offset_x,
+diff --git a/grub-core/term/gfxterm_background.c b/grub-core/term/gfxterm_background.c
+index a0e2d51..83bf988 100644
+--- a/grub-core/term/gfxterm_background.c
++++ b/grub-core/term/gfxterm_background.c
+@@ -52,11 +52,60 @@ static const struct grub_arg_option background_image_cmd_options[] =
+        may not know the word stretch or normal I recommend
+        putting the translation either here or in "Background image mode."
+        string.  */
+-     N_("stretch|normal"),
++     N_("stretch|normal|center"),
+      ARG_TYPE_STRING},
+     {0, 0, 0, 0, 0, 0}
+   };
+ 
++/* BootBox: image unscaled in the centre, the rest in the colour of the top-left pixel. */
++static void
++bootbox_center (void)
++{
++  struct grub_video_bitmap *src = grub_gfxterm_background.bitmap;
++  struct grub_video_bitmap *dst;
++  unsigned w, h, sw, sh, bpp, x, y;
++  int ox, oy;
++  grub_uint8_t *s, *d, fill[3];
++
++  if (src->mode_info.blit_format != GRUB_VIDEO_BLIT_FORMAT_RGBA_8888
++      && src->mode_info.blit_format != GRUB_VIDEO_BLIT_FORMAT_RGB_888)
++    return;
++  grub_gfxterm_get_dimensions (&w, &h);
++  sw = src->mode_info.width;
++  sh = src->mode_info.height;
++  bpp = src->mode_info.bytes_per_pixel;
++  if (!w || !h || grub_video_bitmap_create (&dst, w, h, GRUB_VIDEO_BLIT_FORMAT_RGBA_8888) != GRUB_ERR_NONE)
++    {
++      grub_errno = GRUB_ERR_NONE;
++      return;
++    }
++  s = grub_video_bitmap_get_data (src);
++  d = grub_video_bitmap_get_data (dst);
++  fill[0] = s[0];
++  fill[1] = s[1];
++  fill[2] = s[2];
++  ox = ((int) w - (int) sw) / 2;
++  oy = ((int) h - (int) sh) / 2;
++  for (y = 0; y < h; y++)
++    for (x = 0; x < w; x++)
++      {
++        grub_uint8_t *p = d + y * dst->mode_info.pitch + x * 4;
++        int sx = (int) x - ox, sy = (int) y - oy;
++        unsigned k, a = 0;
++        grub_uint8_t *q = 0;
++        if (sx >= 0 && sy >= 0 && sx < (int) sw && sy < (int) sh)
++          {
++            q = s + sy * src->mode_info.pitch + sx * bpp;
++            a = bpp == 4 ? q[3] : 255;
++          }
++        for (k = 0; k < 3; k++)
++          p[k] = q ? (grub_uint8_t) ((q[k] * a + fill[k] * (255 - a)) / 255) : fill[k];
++        p[3] = 255;
++      }
++  grub_video_bitmap_destroy (src);
++  grub_gfxterm_background.bitmap = dst;
++}
++
+ static grub_err_t
+ grub_gfxterm_background_image_cmd (grub_extcmd_context_t ctxt,
+                                    int argc, char **args)
+@@ -112,6 +161,8 @@ grub_gfxterm_background_image_cmd (grub_extcmd_context_t ctxt,
+                   }
+               }
+           }
++      else if (grub_strcmp (state[BACKGROUND_CMD_ARGINDEX_MODE].arg, "center") == 0)
++        bootbox_center ();
+ 
+       /* If bitmap was loaded correctly, display it.  */
+       if (grub_gfxterm_background.bitmap)

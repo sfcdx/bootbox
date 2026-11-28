@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Trap5
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Variant without a display, e.g. Espressif ESP32-C6-DevKitC-1-N8 (8 MB flash, same partitions.csv).
+# Applied after sdkconfig.defaults (without the CONFIG_LV_* lines): bash tools/build-firmware.sh headless
+CONFIG_BOOTBOX_DISPLAY=n
+CONFIG_BOOTBOX_BUTTON_GPIO=9
+CONFIG_BOOTBOX_AP_NO_WIFI_S=120
+CONFIG_BOOTBOX_LED=y
+CONFIG_BOOTBOX_LED_GPIO=8

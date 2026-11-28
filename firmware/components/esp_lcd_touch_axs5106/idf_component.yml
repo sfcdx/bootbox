@@ -1,0 +1,5 @@
+dependencies:
+  espressif/esp_lcd_touch:
+    version: "1.2.1"
+    rules:
+      - if: "$CONFIG{BOOTBOX_DISPLAY} == True"
