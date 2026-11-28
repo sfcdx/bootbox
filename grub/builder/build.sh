@@ -18,9 +18,13 @@ trap 'chown -R "$OWNER" build 2> /dev/null || true' EXIT
 S=build/grub-src
 A=build/grub
 mkdir -p "$S" "$A"
-if [ ! -f "$S/grub-2.12.tar.xz" ]; then
-    curl -sSfL -o "$S/grub-2.12.tar.xz" https://ftp.gnu.org/gnu/grub/grub-2.12.tar.xz
-fi
+# the GNU server is sometimes unreachable: try mirrors too, the checksum below decides
+for url in https://ftp.gnu.org/gnu/grub/grub-2.12.tar.xz https://ftpmirror.gnu.org/grub/grub-2.12.tar.xz \
+           https://mirrors.kernel.org/gnu/grub/grub-2.12.tar.xz; do
+    [ -f "$S/grub-2.12.tar.xz" ] && break
+    curl -sSfL --connect-timeout 20 --retry 2 -o "$S/grub-2.12.tar.xz.part" "$url" \
+        && mv "$S/grub-2.12.tar.xz.part" "$S/grub-2.12.tar.xz" || echo "download failed: $url"
+done
 echo "f3c97391f7c4eaa677a78e090c7e97e6dc47b16f655f04683ebd37bef7fe0faa  $S/grub-2.12.tar.xz" | sha256sum -c -
 rm -rf "$S/grub-2.12"
 tar -C "$S" -xf "$S/grub-2.12.tar.xz"
