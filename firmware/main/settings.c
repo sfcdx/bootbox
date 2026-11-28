@@ -41,6 +41,7 @@ bb_device_t g_device;
 #define KEY_LANGUAGE_0X "sprache"
 #define KEY_SAVER_BRIGHTNESS "saver_bri"
 #define KEY_SAVER_BRIGHTNESS_0X "schoner"
+#define KEY_SCREEN_OFF "off_s"
 
 /* Fields of the per-PC JSON (format 1 used these short German names) */
 static const char *const LEGACY_FIELDS[][2] = {
@@ -203,6 +204,7 @@ bool settings_load(bb_t *bb)
     if (nvs_get_u8(h, "grubto", &u8) == ESP_OK) s->grub_timeout_s = u8;
     if (read_u8(h, KEY_LANGUAGE, KEY_LANGUAGE_0X, &u8)) s->language = u8;
     if (read_u8(h, KEY_SAVER_BRIGHTNESS, KEY_SAVER_BRIGHTNESS_0X, &u8)) s->screensaver_brightness = u8;
+    if (nvs_get_u16(h, KEY_SCREEN_OFF, &u16) == ESP_OK) s->screen_off_s = u16;
 
     size_t len = sizeof g_device.ssid;
     nvs_get_str(h, "ssid", g_device.ssid, &len);
@@ -251,6 +253,7 @@ void settings_save(const bb_settings_t *s)
     nvs_set_u8(h, "grubto", s->grub_timeout_s);
     nvs_set_u8(h, KEY_LANGUAGE, s->language);
     nvs_set_u8(h, KEY_SAVER_BRIGHTNESS, s->screensaver_brightness);
+    nvs_set_u16(h, KEY_SCREEN_OFF, s->screen_off_s);
     nvs_commit(h);
     nvs_close(h);
 }

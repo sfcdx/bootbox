@@ -206,8 +206,8 @@ int main(int argc, char **argv)
 
     /* 4: tap on Windows while the PC is off: countdown, the queue stays */
     tap(80, tile_y(0));
-    wait(1900);
-    shot("04-countdown");
+    wait(1000);
+    shot("04-countdown"); /* 2 s countdown: ring half gone, no number */
 
     /* 5: countdown over, the box wakes the PC */
     wait(3500);
@@ -293,8 +293,11 @@ int main(int argc, char **argv)
     /* 17: PC off: the box does not wake it on its own, the queue waits */
     bb_ui_page(BB_UI_PAGE_HOME);
     bb_pc_seen(&core, 0, false);
-    wait(90000);
+    wait(70000);
     shot("19-screensaver"); /* dimmed to 10 % on the device */
+    wait(15000);
+    shot("19b-screen-dark"); /* 20 s after the screensaver the backlight is off */
+    printf("screen dark: %d, brightness %d\n", bb_ui_screen_dark(), brightness);
     tap(86, 160); /* tap on the screensaver: home page, no system starts */
     wait(300);
     shot("17-off-queue-waits");
@@ -416,7 +419,7 @@ int main(int argc, char **argv)
         bb_pc_seen(&core, 0, false);
         wait(300);
         tap(80, tile_y(0));
-        wait(1900);
+        wait(1000);
         shot("31-en-countdown");
         tap(86, 296); /* Cancel */
         wait(300);
@@ -436,7 +439,7 @@ int main(int argc, char **argv)
         bb_pc_remove(&core, pc3);
         bb_ui_page(BB_UI_PAGE_HOME);
         bb_pc_seen(&core, 0, false);
-        wait(90000);
+        wait(70000);
         shot("37-en-screensaver");
 
         /* the queue as in 10, in English: Windows running, Bazzite, Omarchy, Bazzite queued */

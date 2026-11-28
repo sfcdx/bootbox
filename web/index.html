@@ -123,6 +123,7 @@ border-radius:8px;padding:10px 16px;font-size:14px;display:none;max-width:90vw;z
   <div class="field"><span data-t="countdown"></span><div class="segments" id="countdown"></div></div>
   <div class="field"><span data-t="screensaver_after"></span><div class="segments" id="screensaver-after"></div></div>
   <div class="field"><span data-t="screensaver"></span><div class="segments" id="screensaver"></div></div>
+  <div class="field"><span data-t="screen_off"></span><div class="segments" id="screen-off"></div></div>
   <div class="field"><span data-t="brightness"></span><input type="range" min="5" max="100" id="brightness"></div>
   <div class="field"><span>Sprache / Language</span><div class="segments" id="language"></div></div>
 
@@ -179,7 +180,7 @@ border-radius:8px;padding:10px 16px;font-size:14px;display:none;max-width:90vw;z
 /* UI texts: German and English, keys are the same in both */
 const TEXTS = {
   de: {start:"Starten",queue:"Warteschlange",settings:"Einstellungen",countdown:"Wartezeit vor dem Wecken",
-    screensaver_after:"Bildschirmschoner nach",screensaver:"Bildschirmschoner",dimmed:"gedimmt",brighter:"heller",display_off:"Display aus",
+    screensaver_after:"Bildschirmschoner nach",screensaver:"Bildschirmschoner",screen_off:"Display aus nach",dimmed:"gedimmt",brighter:"heller",display_off:"Display aus",
     hide:"Test-PC: am Display und hier ausblenden",show_hidden:"Ausgeblendete PCs zeigen ({n})",hide_hidden:"Ausgeblendete PCs verbergen",brightness:"Helligkeit",default:"Startet per Einschaltknopf",default_pc:"{pc}: startet per Einschaltknopf",
     systems:"Systeme",systems_pc:"Systeme von {pc}",systems_info:"Bis zu 6 Systeme. Die Kennung ist die Menü-ID in GRUB (a-z, 0-9, _ und -), die Startdatei der Pfad auf der EFI-Partition. Nach dem Ändern die grub.cfg neu laden.",
     add:"Hinzufügen",save:"Speichern",pcs_title:"PC und GRUB",pc_name:"Name des PCs",pc_mac:"MAC für Wake-on-LAN",learn:"Lernen",
@@ -197,7 +198,7 @@ const TEXTS = {
     remove_ask:"{pc} wirklich entfernen?",grub_info:"GRUB holt die Wahl von http://{ip}/boot.cfg. Zuletzt gemeldet: {ago}.",
     never_seen:"noch nie",setup:"Einrichtung erneut",setup_info:"Zugangspunkt {ap} ist an. Verbinde Dich damit, der Assistent öffnet sich.",custom:"eigenes",logo_upload:"Eigenes Bild (PNG, SVG, JPG)",logo_done:"Logo gespeichert, jetzt Speichern drücken",logo_failed:"Logo nicht gespeichert:",ago_s:"vor {n} s",ago_min:"vor {n} min",password:"Passwort",yes:"ja",no:"nein"},
   en: {start:"Start",queue:"Queue",settings:"Settings",countdown:"Countdown before waking",
-    screensaver_after:"Screensaver after",screensaver:"Screensaver",dimmed:"dimmed",brighter:"brighter",display_off:"display off",
+    screensaver_after:"Screensaver after",screensaver:"Screensaver",screen_off:"Display off after",dimmed:"dimmed",brighter:"brighter",display_off:"display off",
     hide:"Test PC: hide on the display and here",show_hidden:"Show hidden PCs ({n})",hide_hidden:"Stop showing hidden PCs",brightness:"Brightness",default:"Starts with the power button",default_pc:"{pc}: starts with the power button",
     systems:"Systems",systems_pc:"Systems of {pc}",systems_info:"Up to 6 systems. The ID is the menu ID in GRUB (a-z, 0-9, _ and -), the boot file is the path on the EFI partition. After changes, download grub.cfg again.",
     add:"Add",save:"Save",pcs_title:"PC and GRUB",pc_name:"Name of the PC",pc_mac:"MAC for Wake-on-LAN",learn:"Learn",
@@ -490,13 +491,14 @@ function render(){
   $("t-default").textContent = several ? t("default_pc",{pc:st.name}) : t("default");
   $("t-systems").textContent = several ? t("systems_pc",{pc:st.name}) : t("systems");
   segments("default", systems().map(s=>[s.id,s.name]), st.default, "default", true);
-  segments("countdown", [[0,t("now")],[3,"3 s"],[5,"5 s"],[10,"10 s"]], e.countdown_s, "countdown_s", false);
+  segments("countdown", [[0,t("now")],[2,"2 s"],[5,"5 s"],[10,"10 s"]], e.countdown_s, "countdown_s", false);
   segments("screensaver-after", [[60,"1 min"],[300,"5 min"],[0,t("never")]], e.screensaver_s, "screensaver_s", false);
   segments("screensaver", [[10,t("dimmed")],[30,t("brighter")],[0,t("display_off")]], e.screensaver_brightness, "screensaver_brightness", false);
+  segments("screen-off", [[20,"20 s"],[60,"1 min"],[0,t("never")]], e.screen_off_s, "screen_off_s", false);
   segments("language", [["de","Deutsch"],["en","English"]], e.language, "language", false);
   if(document.activeElement!==$("brightness")) $("brightness").value = e.brightness;
   /* box without a display: hide the display settings */
-  for(const id of ["screensaver-after","screensaver","brightness"]) $(id).parentElement.style.display = S.box.display===false ? "none" : "";
+  for(const id of ["screensaver-after","screensaver","screen-off","brightness"]) $(id).parentElement.style.display = S.box.display===false ? "none" : "";
   const pc = S.pcs[PC] || {};
   for(const [id, value] of [["pc-name", pc.name], ["mac", pc.mac], ["ip", pc.ip]]){
     if(document.activeElement!==$(id) && $(id).dataset.pc !== String(PC)+value){ $(id).value = value||""; $(id).dataset.pc = String(PC)+value; }

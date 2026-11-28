@@ -5,7 +5,7 @@
     python3 tests/web/ui_mock.py --headless --out build/web-mock-headless
 
 The mock (tests/web/mock_box.py) serves only the 1.0 API; any 0.x path or unknown request key counts as an error.
-Two PCs, the second one a hidden test PC. Checked: no PC tabs unless asked for, favicon and brand logo, 3 s
+Two PCs, the second one a hidden test PC. Checked: no PC tabs unless asked for, favicon and brand logo, 2 s
 countdown chosen, a tile starts a countdown that can be cancelled, the queue gets a system from the "+" row, the
 default and the screensaver choice send the new setting names, the system editor saves a template, MAC learning
 with a simulated GRUB start, hiding and showing the test PC, adding and removing a PC, Wi-Fi and setup buttons,
@@ -69,11 +69,11 @@ with sync_playwright() as pw:
     check(s.locator("#pcs button").count() == 0, "hidden test PC: no PC tabs")
     check(s.locator("link[rel=icon]").count() == 1, "favicon set")
     check(s.locator("h1 svg.brand").count() == 1, "brand logo in the header")
-    check(s.locator("#countdown button.on").inner_text() == "3 s", "countdown 3 s chosen")
+    check(s.locator("#countdown button.on").inner_text() == "2 s", "countdown 2 s chosen")
     check(s.locator("#tiles .tile").count() == 3, "three system tiles")
     check(s.locator("h2").first.inner_text().lower() == "starten", "German texts")
     shot("1-start")
-    visible = [s.locator("#" + i).is_visible() for i in ("screensaver-after", "screensaver", "brightness")]
+    visible = [s.locator("#" + i).is_visible() for i in ("screensaver-after", "screensaver", "screen-off", "brightness")]
     if A.headless:
         check(not any(visible), "without display: screensaver, display off and brightness hidden")
         check(s.locator("#countdown").is_visible() and s.locator("#language").is_visible(),
@@ -88,6 +88,9 @@ with sync_playwright() as pw:
               "screensaver 'display off' sends screensaver_brightness 0")
         check(wait_until(lambda: s.locator("#screensaver button.on").inner_text() == "Display aus"),
               "screensaver 'display off' shown as chosen")
+        check(s.locator("#screen-off button.on").inner_text() == "20 s", "display off after 20 s chosen")
+        s.locator("#screen-off button", has_text="1 min").click()
+        check(wait_until(lambda: {"screen_off_s": 60} in box.sent("/api/settings")), "display off '1 min' sends screen_off_s 60")
         s.locator("#brightness").fill("40")
         s.locator("#brightness").dispatch_event("change")
         check(wait_until(lambda: {"brightness": 40} in box.sent("/api/settings")), "brightness sends brightness")

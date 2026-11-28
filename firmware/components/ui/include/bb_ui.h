@@ -55,6 +55,7 @@ void bb_ui_logos_changed(void);    /* a logo was uploaded or deleted */
 void bb_ui_language_changed(void); /* language changed from outside */
 void bb_ui_brightness_changed(void); /* brightness changed from outside (respects the screensaver) */
 lv_obj_t *bb_ui_screensaver(void); /* the screensaver while it is showing, otherwise NULL */
+bool bb_ui_screen_dark(void);      /* screensaver showing and the backlight already off */
 
 /* Pages (also for simulator screenshots) */
 typedef enum {

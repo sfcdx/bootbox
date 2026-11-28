@@ -53,7 +53,7 @@ Important fields in `state`:
 
 | Call | Effect |
 |---|---|
-| `POST /api/settings {...}` | `default` (per PC), `brightness` (5 to 100), `screensaver_s` (screensaver after, 0 = never), `screensaver_brightness` (0 = display off), `countdown_s` (default 3), `grub_timeout_s` (seconds for a key under the splash, default 1, 0 = at once), `language` (`de`, `en`) |
+| `POST /api/settings {...}` | `default` (per PC), `brightness` (5 to 100), `screensaver_s` (screensaver after, 0 = never), `screensaver_brightness` (0 = display off), `screen_off_s` (display off this long after the screensaver appeared, default 20, 0 = never), `countdown_s` (default 2), `grub_timeout_s` (seconds for a key under the splash, default 1, 0 = at once), `language` (`de`, `en`) |
 | `POST /api/systems {"systems":[...],"default":"windows"}` | replace the system table, fields as in `/api/templates` (`id`, `name`, `logo`, `color`, `efi`) |
 | `POST /api/pcs/update {"name":"..","mac":"..","ip":".."}` | name the PC, set MAC and IP (an empty MAC deletes it); `"hidden":true` hides a test PC on the display (the last visible one stays) |
 | `POST /api/pcs/add {"name":"Workbench"}` | add a PC (at most 4), response `{"ok":true,"pc":1}`; with `"hidden":true` it starts hidden |

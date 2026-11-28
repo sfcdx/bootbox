@@ -81,6 +81,7 @@ typedef struct {
     uint8_t grub_timeout_s;         /* time for a key under the splash when the box has chosen */
     uint8_t language;               /* bb_lang_t */
     uint8_t screensaver_brightness; /* percent, 0 = display off */
+    uint16_t screen_off_s;          /* display off this long after the screensaver appeared, 0 = never */
 } bb_settings_t;
 
 /* A PC with its own system table, queue and run */
@@ -150,7 +151,7 @@ struct bb {
 };
 
 /* Time limits of a run */
-#define BB_WAKE_TIMEOUT_MS (180u * 1000u)   /* GRUB has to report within this time */
+#define BB_WAKE_TIMEOUT_MS (60u * 1000u)    /* GRUB has to fetch within this time (180 s until 1.0.1) */
 #define BB_FETCHED_TIMEOUT_MS (30u * 1000u) /* without a report the fetched system counts as started after this */
 
 /* ---------------------------------------------------------------- Templates */

@@ -41,6 +41,7 @@ LV_FONT_DECLARE(bb_font_44b)
 #define COLOR_QUIET lv_color_hex(0xA9A59C)
 #define COLOR_MUTED lv_color_hex(0x6E6A62)
 #define COLOR_GOLD lv_color_hex(0xD9C07E)
+#define RING_WIDTH 5 /* countdown and waking ring */
 #define COLOR_GOLD_LIGHT lv_color_hex(0xEBD9A4)
 #define COLOR_GOLD_DEEP lv_color_hex(0xB08A38)
 /* states (own addition, the CI has none) */
@@ -77,7 +78,7 @@ static bb_os_t hm_drag_os = BB_OS_NONE;
 static lv_timer_t *hm_flash_timer;
 
 /* Run */
-static lv_obj_t *rn_logo, *rn_name, *rn_arc, *rn_spinner, *rn_number, *rn_line, *rn_button, *rn_button_text;
+static lv_obj_t *rn_logo, *rn_name, *rn_arc, *rn_spinner, *rn_line, *rn_button, *rn_button_text;
 static uint32_t rn_result_seq[BB_PC_MAX];
 static bb_phase_t rn_phase[BB_PC_MAX];
 static lv_timer_t *rn_home_timer = NULL;
@@ -116,6 +117,8 @@ LV_IMAGE_DECLARE(bb_brand_96);
 static lv_obj_t *saver, *saver_group, *saver_status, *notice;
 static lv_timer_t *notice_timer;
 static bool saver_active = false;
+static bool saver_dark = false; /* screensaver shown long enough: backlight off */
+static uint32_t saver_since_ms;
 static int saver_step = 0;
 
 /* more than one PC on the display (hidden ones do not count) */
@@ -324,15 +327,19 @@ void bb_ui_notice(const char *t)
 
 void bb_ui_brightness_changed(void)
 {
-    if (PLAT.brightness) PLAT.brightness(saver_active ? CORE->settings.screensaver_brightness : CORE->settings.brightness);
+    if (!PLAT.brightness) return;
+    if (!saver_active) PLAT.brightness(CORE->settings.brightness);
+    else PLAT.brightness(saver_dark ? 0 : CORE->settings.screensaver_brightness);
 }
 
 lv_obj_t *bb_ui_screensaver(void) { return saver_active ? saver : NULL; }
+bool bb_ui_screen_dark(void) { return saver_active && saver_dark; }
 
 static void display_wake(void)
 {
     if (!saver_active) return;
     saver_active = false;
+    saver_dark = false;
     lv_obj_add_flag(saver, LV_OBJ_FLAG_HIDDEN);
     bb_ui_brightness_changed();
 }
@@ -373,6 +380,8 @@ static void saver_wander(lv_timer_t *t)
 static void saver_show(void)
 {
     saver_active = true;
+    saver_dark = false;
+    saver_since_ms = lv_tick_get();
     saver_step = 0;
     lv_obj_align(saver_group, LV_ALIGN_CENTER, 0, -20);
     saver_text();
@@ -395,6 +404,12 @@ static void awake_timer_cb(lv_timer_t *t)
 {
     (void)t;
     uint16_t saver_s = CORE->settings.screensaver_s;
+    uint16_t off_s = CORE->settings.screen_off_s;
+    /* the screensaver stays a while, then the display goes dark; a tap wakes it as before */
+    if (saver_active && !saver_dark && off_s > 0 && lv_tick_elaps(saver_since_ms) >= (uint32_t)off_s * 1000u) {
+        saver_dark = true;
+        bb_ui_brightness_changed();
+    }
     /* during the setup and the splash the display stays on: a page change would switch off the access point */
     if (saver_s == 0 || saver_active || !all_idle() || s_active == BB_UI_PAGE_SETUP || s_active == BB_UI_PAGE_KEYBOARD ||
         bb_splash_running())
@@ -890,6 +905,7 @@ static void run_build(void)
     lv_obj_set_style_text_align(rn_name, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_align(rn_name, LV_ALIGN_TOP_MID, 0, 82);
 
+    /* countdown ring without a number, a little thicker than before (3 px) */
     rn_arc = lv_arc_create(s_run);
     lv_obj_set_size(rn_arc, 116, 116);
     lv_obj_align(rn_arc, LV_ALIGN_TOP_MID, 0, 124);
@@ -898,22 +914,20 @@ static void run_build(void)
     lv_arc_set_range(rn_arc, 0, 1000);
     lv_obj_remove_style(rn_arc, NULL, LV_PART_KNOB);
     lv_obj_remove_flag(rn_arc, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_set_style_arc_width(rn_arc, 3, LV_PART_MAIN);
+    lv_obj_set_style_arc_width(rn_arc, RING_WIDTH, LV_PART_MAIN);
     lv_obj_set_style_arc_color(rn_arc, COLOR_SHEEN, LV_PART_MAIN);
-    lv_obj_set_style_arc_width(rn_arc, 3, LV_PART_INDICATOR);
+    lv_obj_set_style_arc_width(rn_arc, RING_WIDTH, LV_PART_INDICATOR);
     lv_obj_set_style_arc_color(rn_arc, COLOR_GOLD, LV_PART_INDICATOR);
 
     rn_spinner = lv_spinner_create(s_run);
     lv_spinner_set_anim_params(rn_spinner, 1400, 80);
     lv_obj_set_size(rn_spinner, 116, 116);
     lv_obj_align(rn_spinner, LV_ALIGN_TOP_MID, 0, 124);
-    lv_obj_set_style_arc_width(rn_spinner, 3, LV_PART_MAIN);
-    lv_obj_set_style_arc_width(rn_spinner, 3, LV_PART_INDICATOR);
+    lv_obj_set_style_arc_width(rn_spinner, RING_WIDTH, LV_PART_MAIN);
+    lv_obj_set_style_arc_width(rn_spinner, RING_WIDTH, LV_PART_INDICATOR);
     lv_obj_set_style_arc_color(rn_spinner, COLOR_SHEEN, LV_PART_MAIN);
     lv_obj_set_style_arc_color(rn_spinner, COLOR_GOLD, LV_PART_INDICATOR);
 
-    rn_number = label_new(s_run, &bb_font_44b, COLOR_TEXT, "");
-    lv_obj_align(rn_number, LV_ALIGN_TOP_MID, 0, 158);
     rn_line = label_new(s_run, &bb_font_14, COLOR_QUIET, "");
     lv_obj_set_size(rn_line, BB_UI_WIDTH - 16, 18);
     lv_label_set_long_mode(rn_line, LV_LABEL_LONG_DOT);
@@ -942,7 +956,6 @@ static void run_update(void)
     }
     bool countdown = p->phase == BB_PHASE_COUNTDOWN;
     bool running = p->phase == BB_PHASE_WAKING || p->phase == BB_PHASE_FETCHED;
-    show(rn_number, countdown);
     show(rn_spinner, running);
     show(rn_arc, !running);
     lv_obj_set_style_arc_color(rn_arc, COLOR_GOLD, LV_PART_INDICATOR);
@@ -953,7 +966,6 @@ static void run_update(void)
         int left_ms = (int)(p->countdown_end_ms - CORE->now_ms);
         int total_ms = CORE->settings.countdown_s * 1000;
         if (left_ms < 0) left_ms = 0;
-        lv_label_set_text_fmt(rn_number, "%d", bb_countdown_left_s(CORE, CUR));
         lv_arc_set_value(rn_arc, total_ms > 0 ? (int16_t)(left_ms * 1000 / total_ms) : 0);
         lv_label_set_text(rn_line, several() ? p->name : "");
         lv_label_set_text(rn_button_text, T("Abbrechen", "Cancel"));

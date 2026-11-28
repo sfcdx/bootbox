@@ -526,13 +526,14 @@ static esp_err_t h_status(httpd_req_t *r)
         if (pc < 0) pc = 0;
         uint32_t tn = 0, tms = 0;
         int tx = -1, ty = -1;
-        bool saver = false;
+        bool saver = false, dark = false;
 #if CONFIG_BOOTBOX_DISPLAY
         display_touches(&tn, &tx, &ty, &tms);
         saver = bb_ui_screensaver() != NULL;
+        dark = bb_ui_screen_dark();
 #endif
-        p += (size_t)snprintf(out + p, N - p, ",\"display\":%s,\"screensaver\":%s", BB_HAS_DISPLAY ? "true" : "false",
-                              saver ? "true" : "false");
+        p += (size_t)snprintf(out + p, N - p, ",\"display\":%s,\"screensaver\":%s,\"screen_dark\":%s",
+                              BB_HAS_DISPLAY ? "true" : "false", saver ? "true" : "false", dark ? "true" : "false");
         p += (size_t)snprintf(out + p, N - p, ",\"touches\":{\"n\":%lu,\"x\":%d,\"y\":%d,\"ago_s\":%ld}},\"pcs\":",
                               (unsigned long)tn, tx, ty, tn ? (long)((bb_ms() - tms) / 1000) : -1L);
         p += bb_pcs_json(&g_core, out + p, N - p);
@@ -722,6 +723,8 @@ static esp_err_t h_settings(httpd_req_t *r)
         if (cJSON_IsNumber(v = req(j, "grub_timeout_s"))) s.grub_timeout_s = (uint8_t)v->valueint;
         if (cJSON_IsNumber(v = req(j, "screensaver_brightness")))
             s.screensaver_brightness = (uint8_t)(v->valueint < 0 ? 0 : v->valueint > 100 ? 100 : v->valueint);
+        if (cJSON_IsNumber(v = req(j, "screen_off_s")))
+            s.screen_off_s = (uint16_t)(v->valueint < 0 ? 0 : v->valueint > 3600 ? 3600 : v->valueint);
         if (cJSON_IsString(v = req(j, "language")))
             s.language = strcmp(v->valuestring, "en") == 0 ? BB_LANG_EN : BB_LANG_DE;
         bool language_changed = s.language != g_core.settings.language;

@@ -123,10 +123,10 @@ static void test_tap_countdown_wake(void)
     bb_pc_seen(&bb, 0, false);
     CHECK(bb_choose(&bb, 0, B, false) == BB_CHOICE_COUNTDOWN);
     CHECK(P0.phase == BB_PHASE_COUNTDOWN);
-    CHECK(bb_countdown_left_s(&bb, 0) == 3);
-    run(2000);
+    CHECK(bb_countdown_left_s(&bb, 0) == 2);
+    run(1500);
     CHECK(wakes == 0);
-    run(1100);
+    run(600);
     CHECK(wakes == 1);
     CHECK(P0.phase == BB_PHASE_WAKING);
     CHECK(cfg_os() == B);
@@ -145,7 +145,7 @@ static void test_cancel(void)
     fresh();
     bb_pc_seen(&bb, 0, false);
     bb_choose(&bb, 0, O, false);
-    run(2000);
+    run(1500);
     bb_cancel(&bb, 0);
     run(10000);
     CHECK(wakes == 0);
@@ -266,8 +266,9 @@ static void test_json_and_log(void)
     CHECK(strstr(j, "\"next\":\"omarchy\"") != NULL);
     CHECK(strstr(j, "\"phase\":\"idle\"") != NULL && strstr(j, "\"power\":\"unknown\"") != NULL);
     CHECK(strstr(j, "\"result\":\"none\"") != NULL && strstr(j, "\"grub_ago_s\":null") != NULL);
-    CHECK(strstr(j, "\"settings\":{\"default\":\"windows\",\"brightness\":70,\"screensaver_s\":60,\"countdown_s\":3,"
-                    "\"grub_timeout_s\":1,\"language\":\"de\",\"screensaver_brightness\":10}") != NULL);
+    CHECK(strstr(j, "\"settings\":{\"default\":\"windows\",\"brightness\":70,\"screensaver_s\":60,\"countdown_s\":2,"
+                    "\"grub_timeout_s\":1,\"language\":\"de\",\"screensaver_brightness\":10,"
+                    "\"screen_off_s\":20}") != NULL);
     /* no 0.x fields any more */
     CHECK(strstr(j, "legion") == NULL && strstr(j, "warteschlange") == NULL && strstr(j, "zustand") == NULL);
     for (int i = 0; i < 100; i++) bb_log(&bb, "Line %d", i);
@@ -289,7 +290,7 @@ static void test_status_json_values(void)
     bb_choose(&bb, 0, O, false);
     char j[1024];
     bb_status_json(&bb, 0, j, sizeof j);
-    CHECK(strstr(j, "\"phase\":\"countdown\",\"target\":\"omarchy\",\"countdown\":3,\"power\":\"off\"") != NULL);
+    CHECK(strstr(j, "\"phase\":\"countdown\",\"target\":\"omarchy\",\"countdown\":2,\"power\":\"off\"") != NULL);
     run(3100);
     bb_status_json(&bb, 0, j, sizeof j);
     CHECK(strstr(j, "\"phase\":\"waking\"") != NULL);
@@ -728,22 +729,23 @@ static void test_hide(void)
     CHECK(bb_pc_add(&bb, "New") == 1 && !bb.pc[1].hidden);
 }
 
-/* Defaults: countdown 3 s, dimmed screensaver */
+/* Defaults: countdown 2 s, dimmed screensaver, display off 20 s after it */
 static void test_defaults(void)
 {
     bb_settings_t s;
     bb_default_settings(&s);
-    CHECK(s.countdown_s == 3 && s.screensaver_brightness == 10 && s.screensaver_s == 60);
+    CHECK(s.countdown_s == 2 && s.screensaver_brightness == 10 && s.screensaver_s == 60 && s.screen_off_s == 20);
     fresh();
     bb_pc_seen(&bb, 0, false);
-    CHECK(bb_choose(&bb, 0, O, false) == BB_CHOICE_COUNTDOWN && bb_countdown_left_s(&bb, 0) == 3);
-    run(2900);
+    CHECK(bb_choose(&bb, 0, O, false) == BB_CHOICE_COUNTDOWN && bb_countdown_left_s(&bb, 0) == 2);
+    run(1900);
     CHECK(P0.phase == BB_PHASE_COUNTDOWN && wakes == 0);
     run(200);
     CHECK(P0.phase == BB_PHASE_WAKING && wakes == 1);
     s.screensaver_brightness = 250;
+    s.screen_off_s = 9999;
     bb_set_settings(&bb, &s);
-    CHECK(bb.settings.screensaver_brightness == 100);
+    CHECK(bb.settings.screensaver_brightness == 100 && bb.settings.screen_off_s == 3600);
 }
 
 /* ---------------------------------------------------------------- Legacy names from 0.x */

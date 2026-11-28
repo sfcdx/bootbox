@@ -31,8 +31,9 @@ HTTP API and MCP server for AI assistants.
   running PC).
 - **The box never wakes on its own.** Position 1 is only dropped once GRUB reports the start.
 - **Without the box** (off, Wi-Fi gone) GRUB waits about 5 seconds and then starts the default system.
-- **At rest** the display shows a dimmed screensaver with the BootBox logo after one minute. A tap opens the start
-  page of the first PC. Adjustable in the web interface (dimmed, brighter, display off).
+- **At rest** the display shows a dimmed screensaver with the BootBox logo after one minute; 20 seconds later the
+  display goes dark. A tap opens the start page of the first PC. Adjustable in the web interface (dimmed, brighter,
+  display off; display off after 20 s, 1 min or never).
 - **Test PCs** can be hidden on the display (web interface, "PC and GRUB"). They keep working through GRUB, API and
   MCP but do not appear on the display.
 

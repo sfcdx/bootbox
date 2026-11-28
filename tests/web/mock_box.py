@@ -59,7 +59,7 @@ KEYS = {
     "/api/queue": {"queue", "pc"},
     "/api/queue/insert": {"os", "position", "pc"},
     "/api/settings": {"default", "brightness", "screensaver_s", "countdown_s", "grub_timeout_s", "language",
-                      "screensaver_brightness", "pc"},
+                      "screensaver_brightness", "screen_off_s", "pc"},
     "/api/systems": {"systems", "default", "pc"},
     "/api/pcs/update": {"name", "mac", "ip", "hidden", "pc"},
     "/api/pcs/add": {"name", "hidden"},
@@ -91,7 +91,7 @@ class Problem(Exception):
 
 
 class MockBox:
-    def __init__(self, setup=False, display=True, ip="192.168.1.39", countdown_s=3, language="de"):
+    def __init__(self, setup=False, display=True, ip="192.168.1.39", countdown_s=2, language="de"):
         self.lock = threading.RLock()
         self.display = display
         self.requests = []  # (path, json or byte count)
@@ -99,7 +99,7 @@ class MockBox:
         self.log = []  # newest first
         self.t0 = time.monotonic()
         self.settings = {"brightness": 70, "screensaver_s": 60, "countdown_s": countdown_s, "grub_timeout_s": 1,
-                         "language": language, "screensaver_brightness": 10}
+                         "language": language, "screensaver_brightness": 10, "screen_off_s": 20}
         self.custom = {}  # custom<N> -> PNG
         self.setup = setup  # access point for the assistant is on
         self.wifi = "" if setup else "HomeNet"
@@ -301,7 +301,8 @@ class MockBox:
             if pc is not None and j["default"] in self.ids(self.pcs[pc]):
                 self.pcs[pc]["default"] = j["default"]
             for k, lo, hi in (("brightness", 5, 100), ("screensaver_s", 0, 3600), ("countdown_s", 0, 30),
-                              ("grub_timeout_s", 0, 30), ("screensaver_brightness", 0, 100)):
+                              ("grub_timeout_s", 0, 30), ("screensaver_brightness", 0, 100),
+                              ("screen_off_s", 0, 3600)):
                 if isinstance(j.get(k), (int, float)) and not isinstance(j.get(k), bool):
                     self.settings[k] = int(min(hi, max(lo, j[k])))
             if isinstance(j.get("language"), str):

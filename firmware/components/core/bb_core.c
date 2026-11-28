@@ -244,10 +244,11 @@ void bb_default_settings(bb_settings_t *s)
     memset(s, 0, sizeof *s);
     s->brightness = 70;
     s->screensaver_s = 60;
-    s->countdown_s = 3;
+    s->countdown_s = 2;
     s->grub_timeout_s = 1;
     s->language = BB_LANG_DE;
     s->screensaver_brightness = 10;
+    s->screen_off_s = 20;
 }
 
 static void check_settings(bb_settings_t *s)
@@ -259,6 +260,7 @@ static void check_settings(bb_settings_t *s)
     if (s->screensaver_s > 3600) s->screensaver_s = 3600;
     if (s->language > BB_LANG_EN) s->language = BB_LANG_DE;
     if (s->screensaver_brightness > 100) s->screensaver_brightness = 100;
+    if (s->screen_off_s > 3600) s->screen_off_s = 3600;
 }
 
 void bb_pc_defaults(bb_pc_t *pc, const char *name, bool legacy)
@@ -1077,11 +1079,12 @@ size_t bb_status_json(const bb_t *bb, int pc, char *buf, size_t n)
     for (int i = 0; i < p->queue_n; i++) q = append(buf, n, q, "%s\"%s\"", i ? "," : "", bb_os_id(bb, pc, p->queue[i]));
     q = append(buf, n, q,
                "],\"settings\":{\"default\":\"%s\",\"brightness\":%u,\"screensaver_s\":%u,"
-               "\"countdown_s\":%u,\"grub_timeout_s\":%u,\"language\":\"%s\",\"screensaver_brightness\":%u},"
+               "\"countdown_s\":%u,\"grub_timeout_s\":%u,\"language\":\"%s\",\"screensaver_brightness\":%u,\"screen_off_s\":%u},"
                "\"hidden\":%s}",
                bb_os_id(bb, pc, p->default_os), (unsigned)bb->settings.brightness, (unsigned)bb->settings.screensaver_s,
                (unsigned)bb->settings.countdown_s, (unsigned)bb->settings.grub_timeout_s,
                bb->settings.language == BB_LANG_EN ? "en" : "de", (unsigned)bb->settings.screensaver_brightness,
+               (unsigned)bb->settings.screen_off_s,
                p->hidden ? "true" : "false");
     return q;
 }
